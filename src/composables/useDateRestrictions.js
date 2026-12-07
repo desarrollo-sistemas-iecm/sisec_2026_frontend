@@ -8,11 +8,17 @@ export function useDateRestrictions() {
   const loading = ref(false)
   const configs = ref([])
 
-  // Obtener fecha actual en formato local
+  // Obtener fecha actual en formato local (evita desfase UTC después de las 18:00 CDMX)
+  const getLocalToday = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
   const now = new Date()
   const currentYear = now.getFullYear()
   const currentMonth = now.getMonth() + 1 // 1 a 12
-  const currentYearMonth = `${currentYear}-${String(currentMonth).padStart(2, '0')}` // ej: "2026-10"
+  const currentYearMonth = `${currentYear}-${String(currentMonth).padStart(2, '0')}` // ej: "2026-12"
+  const firstDayCurrentMonth = `${currentYearMonth}-01` // ej: "2026-12-01"
 
   const nombresMeses = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -72,6 +78,31 @@ export function useDateRestrictions() {
     return ym === currentYearMonth
   }
 
+  const isConfigVigente = (c, todayStr = getLocalToday()) => {
+    if (!c || !c.habilitado) return false
+    if (!c.fecha_limite) return true
+    return todayStr <= String(c.fecha_limite).slice(0, 10)
+  }
+
+  /**
+   * Devuelve TODAS las excepciones vigentes para un módulo ('captura' | 'programacion')
+   * que apliquen al distrito actual (o rowSede) y/o a nivel global (idsede = 0).
+   */
+  const getActiveExceptionsForModule = (modulo = 'captura', rowSede = null) => {
+    if (!configs.value.length) return []
+    const userSede = rowSede !== null && rowSede !== undefined
+      ? Number(rowSede)
+      : Number(authStore.user?.idsede ?? authStore.user?.id_distrito ?? 0)
+    const today = getLocalToday()
+
+    return configs.value.filter(c => {
+      const modMatch = c.modulo === modulo || c.modulo === 'ambos' || c.modulo === 'captura,programacion'
+      if (!modMatch || !isConfigVigente(c, today)) return false
+      const cSede = Number(c.idsede ?? 0)
+      return cSede === 0 || (userSede > 0 && cSede === userSede)
+    })
+  }
+
   /**
    * Encuentra si existe una excepción activa (específica de distrito o global) que cubra dateStr.
    * @param {string} dateStr 'YYYY-MM-DD'
@@ -80,35 +111,46 @@ export function useDateRestrictions() {
    */
   const getCoveringException = (dateStr, modulo = 'captura', rowSede = null) => {
     if (!dateStr || !configs.value.length) return null
-    const userSede = rowSede !== null && rowSede !== undefined ? Number(rowSede) : Number(authStore.user?.idsede ?? authStore.user?.id_distrito ?? 0)
-    const today = new Date().toISOString().slice(0, 10)
-
-    const list = configs.value.filter(c => (c.modulo === modulo || c.modulo === 'ambos') && c.habilitado)
-
-    const isVigente = (c) => {
-      if (!c.fecha_limite) return true
-      return today <= c.fecha_limite
-    }
+    const cleanDate = String(dateStr).trim().split('T')[0]
+    const userSede = rowSede !== null && rowSede !== undefined
+      ? Number(rowSede)
+      : Number(authStore.user?.idsede ?? authStore.user?.id_distrito ?? 0)
+    const list = getActiveExceptionsForModule(modulo, userSede)
 
     // 1. Prioridad: Excepción específica del distrito
     if (userSede > 0) {
-      const distMatch = list.find(c => Number(c.idsede) === userSede && dateStr >= c.fecha_inicio && dateStr <= c.fecha_fin && isVigente(c))
+      const distMatch = list.find(c => Number(c.idsede) === userSede && cleanDate >= c.fecha_inicio && cleanDate <= c.fecha_fin)
       if (distMatch) return distMatch
     }
 
     // 2. Cobertura global (idsede = 0)
-    const globalMatch = list.find(c => Number(c.idsede) === 0 && dateStr >= c.fecha_inicio && dateStr <= c.fecha_fin && isVigente(c))
+    const globalMatch = list.find(c => Number(c.idsede) === 0 && cleanDate >= c.fecha_inicio && cleanDate <= c.fecha_fin)
     if (globalMatch) return globalMatch
 
     return null
   }
 
   /**
-   * Comprueba si el sistema global está deshabilitado
+   * Calcula la fecha mínima permitida para el selector <input type="date"> en un módulo.
+   * - Sin excepciones activas del módulo: primer día del mes vigente (ej. "2026-12-01").
+   * - Con excepciones activas del módulo (ej. Octubre): fecha_inicio más temprana habilitada (ej. "2026-10-01").
+   */
+  const getMinDateForModule = (modulo = 'programacion', rowSede = null) => {
+    let minDate = firstDayCurrentMonth
+    const activeList = getActiveExceptionsForModule(modulo, rowSede)
+    for (const ex of activeList) {
+      if (ex.fecha_inicio && ex.fecha_inicio < minDate) {
+        minDate = ex.fecha_inicio
+      }
+    }
+    return minDate
+  }
+
+  /**
+   * Comprueba si el sistema global está deshabilitado explícitamente
    */
   const isGlobalDisabled = computed(() => {
-    const global = configs.value.find(c => Number(c.idsede) === 0)
-    return global ? !global.habilitado : false
+    return configs.value.some(c => Number(c.idsede) === 0 && !c.habilitado)
   })
 
   /**
@@ -117,21 +159,31 @@ export function useDateRestrictions() {
   const activeDistrictException = computed(() => {
     const userSede = Number(authStore.user?.idsede ?? authStore.user?.id_distrito ?? 0)
     if (!userSede) return null
-    const today = new Date().toISOString().slice(0, 10)
-    return configs.value.find(c => Number(c.idsede) === userSede && c.habilitado && (!c.fecha_limite || today <= c.fecha_limite))
+    const today = getLocalToday()
+    return configs.value.find(c => Number(c.idsede) === userSede && isConfigVigente(c, today)) || null
   })
 
   /**
-   * Excepción activa aplicable (distrital o global)
+   * Excepción activa aplicable para Captura (distrital o global)
+   */
+  const activeCapturaException = computed(() => {
+    const list = getActiveExceptionsForModule('captura')
+    return list[0] || null
+  })
+
+  /**
+   * Excepción activa aplicable para Programación (distrital o global)
+   */
+  const activeProgramacionException = computed(() => {
+    const list = getActiveExceptionsForModule('programacion')
+    return list[0] || null
+  })
+
+  /**
+   * Excepción activa aplicable (distrital o global, compatibilidad)
    */
   const activeException = computed(() => {
-    const userSede = Number(authStore.user?.idsede ?? authStore.user?.id_distrito ?? 0)
-    const today = new Date().toISOString().slice(0, 10)
-    if (userSede > 0) {
-      const dist = configs.value.find(c => Number(c.idsede) === userSede && c.habilitado && (!c.fecha_limite || today <= c.fecha_limite))
-      if (dist) return dist
-    }
-    return configs.value.find(c => Number(c.idsede) === 0 && c.habilitado && (!c.fecha_limite || today <= c.fecha_limite)) || null
+    return activeCapturaException.value || activeProgramacionException.value || null
   })
 
   /**
@@ -221,7 +273,12 @@ export function useDateRestrictions() {
     isGlobalDisabled,
     activeDistrictException,
     activeException,
+    activeCapturaException,
+    activeProgramacionException,
+    getActiveExceptionsForModule,
     getCoveringException,
+    getMinDateForModule,
+    firstDayCurrentMonth,
     currentYear,
     currentMonth,
     currentMonthName,
