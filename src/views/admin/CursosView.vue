@@ -329,7 +329,7 @@ onMounted(() => {
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Catálogo de Acciones Educativas 2027
+              Catálogo de Acciones Educativas
             </h1>
             <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#6B2D8B] dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
               Catálogo Oficial
@@ -616,7 +616,7 @@ onMounted(() => {
             <Sparkles class="w-5 h-5" />
           </div>
           <div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-white">Nueva Acción Educativa 2027</h3>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Nueva Acción Educativa</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Asignación correlativa oficial y color distintivo</p>
           </div>
         </div>

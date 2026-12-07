@@ -327,17 +327,17 @@ onMounted(() => {
           <!-- Badge de Versión y Estado -->
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-950/45 border border-purple-400/20 backdrop-blur-md mb-4 shadow-sm mx-auto">
             <span class="w-2 h-2 rounded-full bg-[#A855F7]"></span>
-            <span class="text-xs font-semibold tracking-widest uppercase text-purple-200/90">Plataforma Institucional 2027</span>
+            <span class="text-xs font-semibold tracking-widest uppercase text-purple-200/90">Plataforma Institucional</span>
           </div>
 
           <!-- Título Hero Principal -->
           <h1 class="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.08] text-center">
-            SISECyCC <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-purple-300 to-indigo-100">2027</span>
+            SISEAEEC
           </h1>
 
           <!-- Subtítulo Institucional -->
           <h2 class="mt-2.5 sm:mt-3 text-xs sm:text-sm md:text-base text-purple-200/75 tracking-[0.28em] uppercase font-semibold text-center">
-            Sistema de Seguimiento de Educación Cívica y Construcción Ciudadana
+            Sistema de Seguimiento de Acciones Educativas en materia de Educación Cívica 
           </h2>
 
           <!-- Breve síntesis descriptiva -->
@@ -448,7 +448,7 @@ onMounted(() => {
 
     <!-- Footer Institucional Flotante Centrado en la parte inferior de la pantalla -->
     <footer class="absolute bottom-3 sm:bottom-4 inset-x-0 flex items-center justify-center text-center text-[11px] sm:text-xs text-white/40 pointer-events-none z-20">
-      <p>&copy; 2027 Instituto Electoral de la Ciudad de México</p>
+      <p>&copy; {{ new Date().getFullYear() }} Instituto Electoral de la Ciudad de México</p>
     </footer>
 
   </main>

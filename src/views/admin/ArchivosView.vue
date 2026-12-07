@@ -94,8 +94,8 @@ const zipContextInfo = computed(() => {
   if (norm === '' || norm === '2027') {
     return {
       canZip: true,
-      label: 'Descargar Concentrado ZIP (Todos los Distritos 2027)',
-      tooltip: 'Genera un archivo ZIP con todas las carpetas distritales de 2027',
+      label: 'Descargar Concentrado ZIP (Todos los Distritos)',
+      tooltip: 'Genera un archivo ZIP con todas las carpetas distritales',
       variant: 'primary',
       highlight: true
     }
@@ -375,7 +375,7 @@ onMounted(() => {
         </div>
         <div>
           <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            Explorador de Archivos y Repositorio 2027
+            Explorador de Archivos y Repositorio
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Gestión de expedientes digitales, evidencias fotográficas, formatos oficiales y encuestas ciudadanas.
@@ -473,7 +473,7 @@ onMounted(() => {
               :class="breadcrumbs.length === 0 ? 'font-bold text-purple-700 dark:text-purple-300' : 'text-slate-500'"
             >
               <HardDrive class="w-3.5 h-3.5" />
-              <span>Directorio Raíz (2027)</span>
+              <span>Directorio Raíz</span>
             </button>
 
             <template v-for="(segment, idx) in breadcrumbs" :key="idx">

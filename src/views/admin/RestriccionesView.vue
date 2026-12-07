@@ -526,7 +526,7 @@ watch(restricciones, () => {
         </div>
         <div>
           <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            Habilitación de Fechas 2027
+            Habilitación de Fechas
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Control de calendarios, ventanas extraordinarias por distrito, habilitaciones extemporáneas y programación de cierre del sistema.
@@ -605,7 +605,7 @@ watch(restricciones, () => {
         </div>
         <div>
           <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Control Operativo</span>
-          <span class="text-sm font-black text-slate-900 dark:text-white">Auditoría 2027</span>
+          <span class="text-sm font-black text-slate-900 dark:text-white">Auditoría Institucional</span>
           <span class="block text-[11px] text-slate-400 font-medium mt-0.5">IECM Ciudad de México</span>
         </div>
       </div>
