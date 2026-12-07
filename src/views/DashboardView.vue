@@ -30,6 +30,9 @@ const toast = useToast()
 const themeStore = useThemeStore()
 
 const isAdministrador = computed(() => authStore.isAdmin || authStore.isSuperAdmin)
+const isDistrital = computed(() => !isAdministrador.value)
+const userDistrito = computed(() => Number(authStore.user?.idsede || authStore.user?.id_distrito || 1))
+const userDistritoLabel = computed(() => `Dirección Distrital ${String(userDistrito.value).padStart(2, '0')}`)
 
 // Estado reactivo de métricas
 const stats = ref({
@@ -123,26 +126,29 @@ const radialCards = computed(() => {
   // Porcentaje de finalizadas
   const pctFin = tot > 0 ? Math.round((fin / tot) * 100) : 0
   
-  // Distritos con actividad
+  // Distritos con actividad (para Admin) o estado propio (para Distrito)
   const distritosConActividad = (stats.value.grafica_distritos || []).filter(d => Number(d.total_acciones) > 0).length
-  const pctCobertura = distritosConActividad > 0 ? Math.min(100, Math.round((distritosConActividad / 33) * 100)) : 0
+  const pctCobertura = isAdministrador.value
+    ? (distritosConActividad > 0 ? Math.min(100, Math.round((distritosConActividad / 33) * 100)) : 0)
+    : (tot > 0 ? 100 : 0)
 
   // Acciones con encuestas
+  const conFolio = Number(stats.value.con_folio ?? cap ?? 0)
   const accionesConEnc = Number(stats.value.acciones_con_encuestas ?? 0)
-  const pctEncuestas = cap > 0 ? Math.min(100, Math.round((accionesConEnc / cap) * 100)) : 0
+  const pctEncuestas = conFolio > 0 ? Math.min(100, Math.round((accionesConEnc / conFolio) * 100)) : 0
 
   return [
     {
       id: 'total',
-      title: isAdministrador.value ? 'TOTALES' : 'ACCIONES ASIGNADAS',
+      title: 'TOTALES',
       value: tot.toLocaleString('es-MX'),
       percent: pctCobertura,
-      subtitle: isAdministrador.value ? `${distritosConActividad} de 33 distritos activos` : 'Cobertura en dirección distrital',
+      subtitle: isAdministrador.value ? `${distritosConActividad} de 33 distritos activos` : userDistritoLabel.value,
       icon: LayoutDashboard,
       iconBoxClass: 'bg-purple-100 text-[#6B2D8B] border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800',
       strokeClass: 'stroke-[#6B2D8B] dark:stroke-purple-400',
       bottomBarClass: 'bg-[#6B2D8B]',
-      badge: 'Cobertura',
+      badge: isAdministrador.value ? 'Cobertura' : `DD${String(userDistrito.value).padStart(2, '0')}`,
       badgeClass: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800'
     },
     {
@@ -176,7 +182,7 @@ const radialCards = computed(() => {
       title: 'ENCUESTAS RESPONDIDAS',
       value: enc.toLocaleString('es-MX'),
       percent: pctEncuestas,
-      subtitle: `${accionesConEnc} de ${cap} con folio`,
+      subtitle: `${accionesConEnc} de ${conFolio} con folio`,
       icon: ClipboardList,
       iconBoxClass: 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
       strokeClass: 'stroke-indigo-500 dark:stroke-indigo-400',
@@ -524,16 +530,21 @@ const metasStats = ref({
   anio: 2027,
   id_distrito: 0,
   meta_actual: 4500,
+  tiene_meta_propia: false,
   total_acciones: 0,
   finalizadas: 0,
   capturadas: 0,
   sin_capturar: 0,
   porcentaje: 0,
   semi_circle_pct: 0,
+  global_meta: 4500,
+  global_finalizadas: 0,
+  global_total_acciones: 0,
+  global_porcentaje: 0,
   desglose_mensual: []
 })
 
-const filterDistritoMetas = ref('0')
+const filterDistritoMetas = ref(isAdministrador.value ? '0' : String(userDistrito.value))
 const isMetasLoading = ref(false)
 
 const distritosOptions = [
@@ -551,7 +562,9 @@ const fetchMetasStats = async () => {
     if (filterAnio.value) {
       params.anio = filterAnio.value
     }
-    if (filterDistritoMetas.value !== '') {
+    if (isDistrital.value) {
+      params.id_distrito = String(userDistrito.value)
+    } else if (filterDistritoMetas.value !== '') {
       params.id_distrito = filterDistritoMetas.value
     }
     const { data } = await api.get('/admin/metas/dashboard', { params })
@@ -571,15 +584,15 @@ watch([filterDistritoMetas, filterAnio], () => {
 
 // Métricas consolidadas para visualización en tiempo real
 const displayFinalizadas = computed(() => {
-  return Number(metasStats.value.finalizadas || stats.value.finalizadas || 0)
+  return Number(metasStats.value.finalizadas ?? stats.value.finalizadas ?? 0)
 })
 
 const displayCapturadas = computed(() => {
-  return Number(metasStats.value.capturadas || stats.value.capturadas || 0)
+  return Number(metasStats.value.capturadas ?? stats.value.capturadas ?? 0)
 })
 
 const displayTotal = computed(() => {
-  return Number(metasStats.value.total_acciones || stats.value.total_acciones || 0)
+  return Number(metasStats.value.total_acciones ?? stats.value.total_acciones ?? 0)
 })
 
 const displayMeta = computed(() => {
@@ -587,7 +600,7 @@ const displayMeta = computed(() => {
 })
 
 const displayPorcentaje = computed(() => {
-  if (metasStats.value.porcentaje && Number(metasStats.value.porcentaje) > 0) {
+  if (metasStats.value.porcentaje !== undefined && metasStats.value.porcentaje !== null) {
     return Number(metasStats.value.porcentaje)
   }
   const meta = displayMeta.value
@@ -599,12 +612,45 @@ const displayPendiente = computed(() => {
   return Math.max(0, displayMeta.value - displayFinalizadas.value)
 })
 
-// Cápsulas segmentadas según avance de la meta (solo finalizadas)
-const barChart6Capsules = computed(() => {
-  const meta = displayMeta.value
-  const fin = displayFinalizadas.value
+// Métricas globales compactas (para la segunda barra del Dashboard Distrital: Meta Anual de los 33 Distritos)
+const displayGlobalFinalizadas = computed(() => Number(metasStats.value.global_finalizadas ?? 0))
+const displayGlobalMeta = computed(() => Number(metasStats.value.global_meta || displayMeta.value || 4500))
+const displayGlobalPorcentaje = computed(() => {
+  if (metasStats.value.global_porcentaje !== undefined && metasStats.value.global_porcentaje !== null) {
+    return Number(metasStats.value.global_porcentaje)
+  }
+  const gm = displayGlobalMeta.value
+  return gm > 0 ? Number(((displayGlobalFinalizadas.value / gm) * 100).toFixed(2)) : 0
+})
 
-  const pctFin = meta > 0 ? (fin / meta) * 100 : 0
+// Barra grande en Panel 5:
+// - Para Distrital: finalizadas vs total de actividades programadas del distrito en los 12 meses
+// - Para Admin/Superadmin: finalizadas vs meta anual institucional
+const displayBarObjetivo = computed(() => {
+  return isDistrital.value ? displayTotal.value : displayMeta.value
+})
+
+const displayBarPorcentaje = computed(() => {
+  if (!isDistrital.value) return displayPorcentaje.value
+  const tot = displayTotal.value
+  const fin = displayFinalizadas.value
+  return tot > 0 ? Number(((fin / tot) * 100).toFixed(2)) : 0
+})
+
+const displayBarPendiente = computed(() => {
+  return Math.max(0, displayBarObjetivo.value - displayFinalizadas.value)
+})
+
+// Panel 6 (Porcentaje de Cumplimiento):
+// Para Distrital: si tiene meta propia usa finalizadas/meta_propia; si no, finalizadas/programadas del distrito
+const displayCumplimientoPct = computed(() => {
+  if (!isDistrital.value) return displayPorcentaje.value
+  return metasStats.value.tiene_meta_propia ? displayPorcentaje.value : displayBarPorcentaje.value
+})
+
+// Cápsulas segmentadas según avance de la barra grande (solo finalizadas)
+const barChart6Capsules = computed(() => {
+  const pctFin = displayBarPorcentaje.value
   const totalCapsules = 48
   const capsules = []
 
@@ -618,7 +664,7 @@ const barChart6Capsules = computed(() => {
 
 // Semi Circle 1: Dashoffset para arco SVG de 180° (circunferencia r=80: PI * 80 ≈ 251.33)
 const semiCircleDashOffset = computed(() => {
-  const pct = Math.min(100, Math.max(0, displayPorcentaje.value))
+  const pct = Math.min(100, Math.max(0, displayCumplimientoPct.value))
   const circumference = 251.33
   return circumference - (circumference * pct) / 100
 })
@@ -815,12 +861,22 @@ const descargarArchivo = async (nombreArchivo) => {
   }
 }
 
+const refreshDashboard = () => {
+  fetchMetrics(true)
+  fetchMetasStats()
+  if (isAdministrador.value) {
+    fetchEncuestasDistritales(true)
+  }
+}
+
 // Handlers de WebSockets para Actualización en Vivo
 const handleLiveUpdate = (payload) => {
   isLiveUpdating.value = true
   fetchMetrics(false)
   fetchMetasStats()
-  fetchEncuestasDistritales(false)
+  if (isAdministrador.value) {
+    fetchEncuestasDistritales(false)
+  }
   
   nextTick(() => {
     gsap.fromTo('.stat-radial-card', 
@@ -834,12 +890,14 @@ const handleLiveUpdate = (payload) => {
 }
 
 const handleRecordatorioMeta = (payload) => {
-  toast.info(`🔔 Recordatorio Institucional: ${payload.titulo || 'Meta Anual'} - ${payload.mensaje || ''}`)
+  toast.info(`Recordatorio Institucional: ${payload.titulo || 'Meta Anual'} - ${payload.mensaje || ''}`)
   fetchMetasStats()
 }
 
 const handleFormatosUpdate = () => {
-  fetchFormatosActivos()
+  if (isAdministrador.value) {
+    fetchFormatosActivos()
+  }
 }
 
 // Animación GSAP al cambiar de pestaña de formatos
@@ -859,8 +917,10 @@ watch(selectedCategoriaId, () => {
 onMounted(() => {
   fetchMetrics()
   fetchMetasStats()
-  fetchEncuestasDistritales()
-  fetchFormatosActivos()
+  if (isAdministrador.value) {
+    fetchEncuestasDistritales()
+    fetchFormatosActivos()
+  }
 
   // Conexión reactiva a Sockets
   try {
@@ -898,7 +958,9 @@ onMounted(() => {
   pollingInterval = setInterval(() => {
     fetchMetrics(false)
     fetchMetasStats()
-    fetchEncuestasDistritales(false)
+    if (isAdministrador.value) {
+      fetchEncuestasDistritales(false)
+    }
   }, 60000)
 })
 
@@ -924,11 +986,19 @@ onUnmounted(() => {
     <!-- Encabezado con Indicador de Sockets en Vivo -->
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight dark:text-white flex items-center gap-3">
-          <span>Bienvenido, {{ authStore.user?.nombre || authStore.user?.usuario || 'Administrador' }}</span>
-        </h1>
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight dark:text-white flex items-center gap-3">
+            <span>Bienvenido, {{ authStore.user?.nombre || authStore.user?.usuario || 'Usuario' }}</span>
+          </h1>
+          <span
+            v-if="isDistrital"
+            class="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-[#6B2D8B] border border-purple-200 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800"
+          >
+            {{ userDistritoLabel }}
+          </span>
+        </div>
         <p class="mt-1 text-slate-500 text-sm dark:text-slate-400">
-          Tablero de control institucional en tiempo real — Monitoreo operativo distrital y captura 2027.
+          {{ isDistrital ? 'Tablero de control distrital en tiempo real — Estadísticas y avance exclusivo de tu Dirección Distrital.' : 'Tablero de control institucional en tiempo real — Monitoreo operativo distrital y captura institucional.' }}
         </p>
       </div>
 
@@ -946,7 +1016,7 @@ onUnmounted(() => {
 
         <button
           type="button"
-          @click="fetchMetrics(true)"
+          @click="refreshDashboard"
           class="p-2 rounded-xl text-slate-500 hover:text-[#6B2D8B] dark:text-slate-400 dark:hover:text-white hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200 dark:border-slate-800 transition-colors cursor-pointer"
           title="Recargar métricas ahora"
         >
@@ -1035,9 +1105,11 @@ onUnmounted(() => {
             <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
               <div class="flex items-center gap-2">
                 <Target class="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                <h2 class="text-base font-bold text-slate-900 dark:text-white">Avance de la Meta Anual</h2>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                  {{ isDistrital ? 'Avance Anual del Distrito' : 'Avance de la Meta Anual' }}
+                </h2>
                 <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
-                  Meta Anual {{ metasStats.anio || 2027 }}
+                  {{ isDistrital ? `Ejercicio ${metasStats.anio || new Date().getFullYear()} (12 meses)` : `Meta Anual ${metasStats.anio || new Date().getFullYear()}` }}
                 </span>
               </div>
               <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -1045,22 +1117,25 @@ onUnmounted(() => {
               </span>
             </div>
 
-            <!-- Texto de Avance Solicitado por el Usuario -->
+            <!-- Texto de Avance Principal (Barra Grande) -->
             <div class="mt-4 mb-2">
               <div class="flex flex-wrap items-baseline gap-2">
                 <span class="text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
                   {{ displayFinalizadas.toLocaleString('es-MX') }}
                 </span>
-                <span class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                <span v-if="isDistrital" class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  acciones finalizadas de <strong class="text-indigo-600 dark:text-indigo-400 font-mono">{{ displayBarObjetivo.toLocaleString('es-MX') }}</strong> programadas en el año
+                </span>
+                <span v-else class="text-sm font-semibold text-slate-600 dark:text-slate-300">
                   acciones realizadas de <strong class="text-indigo-600 dark:text-indigo-400 font-mono">{{ displayMeta.toLocaleString('es-MX') }}</strong> de la meta actual
                 </span>
                 <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 ml-auto shadow-2xs">
-                  {{ displayPorcentaje }}% alcanzado
+                  {{ displayBarPorcentaje }}% alcanzado
                 </span>
               </div>
             </div>
 
-            <!-- Cápsulas Segmentadas Proporcionales -->
+            <!-- Barra 1 (Grande): Cápsulas Segmentadas Proporcionales -->
             <div class="w-full py-4">
               <div class="flex items-center gap-1 sm:gap-1.5 w-full">
                 <div
@@ -1076,6 +1151,27 @@ onUnmounted(() => {
                 ></div>
               </div>
             </div>
+
+            <!-- Barra 2 (Compacta, solo 1 barra extra para cuentas distritales): Avance Meta Anual Institucional (33 Distritos) -->
+            <div
+              v-if="isDistrital"
+              class="mb-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-purple-900/40 space-y-1.5"
+            >
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="font-bold text-slate-700 dark:text-slate-200">
+                  Meta Anual Institucional (33 Distritos)
+                </span>
+                <span class="font-mono font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">
+                  {{ displayGlobalFinalizadas.toLocaleString('es-MX') }} / {{ displayGlobalMeta.toLocaleString('es-MX') }} ({{ displayGlobalPorcentaje }}%)
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-emerald-500 transition-all duration-700"
+                  :style="{ width: `${Math.min(100, Math.max(0, displayGlobalPorcentaje))}%` }"
+                ></div>
+              </div>
+            </div>
           </div>
 
           <!-- Leyenda Institucional -->
@@ -1086,7 +1182,7 @@ onUnmounted(() => {
             </div>
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
-              <span>Pendiente para la Meta: <strong>{{ displayPendiente.toLocaleString('es-MX') }}</strong></span>
+              <span>{{ isDistrital ? 'Pendientes por Finalizar:' : 'Pendiente para la Meta:' }} <strong>{{ displayBarPendiente.toLocaleString('es-MX') }}</strong></span>
             </div>
           </div>
         </div>
@@ -1096,7 +1192,7 @@ onUnmounted(() => {
           <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
             <h2 class="text-base font-bold text-slate-900 dark:text-white">Porcentaje de Cumplimiento</h2>
             <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-              Meta Anual
+              {{ isDistrital ? `DD${String(userDistrito).padStart(2, '0')} · Anual` : 'Meta Anual' }}
             </span>
           </div>
 
@@ -1131,17 +1227,22 @@ onUnmounted(() => {
             </svg>
             <div class="absolute bottom-2 flex flex-col items-center">
               <span class="text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
-                {{ displayPorcentaje }}%
+                {{ displayCumplimientoPct }}%
               </span>
               <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
-                Meta Anual
+                {{ isDistrital ? 'Avance Distrital' : 'Meta Anual' }}
               </span>
             </div>
           </div>
 
           <div class="text-center pt-3 border-t border-slate-100 dark:border-slate-800/80">
             <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Porcentaje alcanzado respecto al objetivo anual
+              {{ isDistrital
+                ? (metasStats.tiene_meta_propia
+                    ? `Porcentaje alcanzado por tu distrito conforme a su meta anual (${displayFinalizadas} de ${displayMeta})`
+                    : `${displayFinalizadas.toLocaleString('es-MX')} de ${displayTotal.toLocaleString('es-MX')} acciones programadas finalizadas en el año`)
+                : 'Porcentaje alcanzado respecto al objetivo anual'
+              }}
             </span>
           </div>
         </div>
@@ -1155,15 +1256,17 @@ onUnmounted(() => {
           <div>
             <div class="flex items-center gap-2">
               <BarChart2 class="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <h2 class="text-base font-bold text-slate-900 dark:text-white">Cálculo Mensual de Acciones por Distrito</h2>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                {{ isDistrital ? 'Cálculo Mensual de Acciones del Distrito' : 'Cálculo Mensual de Acciones por Distrito' }}
+              </h2>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Monitoreo mensual de acciones educativas finalizadas vs programadas por distrito.
+              {{ isDistrital ? 'Monitoreo mensual de acciones educativas finalizadas vs programadas de tu distrito.' : 'Monitoreo mensual de acciones educativas finalizadas vs programadas por distrito.' }}
             </p>
           </div>
 
-          <!-- Filtro Interactivo de Distritos -->
-          <div class="flex items-center gap-2 self-start sm:self-auto">
+          <!-- Filtro Interactivo de Distritos (Solo Admin / Superadmin) -->
+          <div v-if="isAdministrador" class="flex items-center gap-2 self-start sm:self-auto">
             <span class="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">Filtrar distrito:</span>
             <select
               v-model="filterDistritoMetas"
@@ -1175,6 +1278,12 @@ onUnmounted(() => {
               </option>
             </select>
           </div>
+          <span
+            v-else
+            class="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800"
+          >
+            {{ userDistritoLabel }}
+          </span>
         </div>
 
         <!-- Leyenda Institucional -->
@@ -1488,8 +1597,8 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- SECCIÓN: FORMATOS Y DOCUMENTOS OFICIALES CON RADIAL TAILADMIN -->
-    <section class="space-y-4">
+    <!-- SECCIÓN: FORMATOS Y DOCUMENTOS OFICIALES CON RADIAL TAILADMIN (Solo Admin / Superadmin) -->
+    <section v-if="isAdministrador" class="space-y-4">
       <div class="rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-6 space-y-6">
         
         <!-- Header con Widget Radial TailAdmin de Disponibilidad -->

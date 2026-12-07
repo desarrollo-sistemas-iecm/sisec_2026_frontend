@@ -21,7 +21,7 @@ export const useAuthStore = defineStore('auth', {
       }
       const rol = Number(state.user.permiso || state.user.idpermiso || 1)
       if (rol === 1) {
-        return ['programacion', 'captura', 'encuestas', 'reportes']
+        return ['dashboard', 'programacion', 'captura', 'encuestas', 'reportes']
       }
       return ['dashboard', 'programacion', 'captura', 'encuestas', 'reportes', 'administracion']
     }

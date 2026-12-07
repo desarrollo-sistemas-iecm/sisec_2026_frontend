@@ -108,8 +108,8 @@ const seleccionarTodos = () => {
 }
 
 const seleccionarDistrital = () => {
-  // Los únicos 4 módulos de distritales
-  modulosSeleccionados.value = ['programacion', 'captura', 'encuestas', 'reportes']
+  // Módulos estándar de cuentas distritales (incluyendo Dashboard distrital)
+  modulosSeleccionados.value = ['dashboard', 'programacion', 'captura', 'encuestas', 'reportes']
 }
 
 const desmarcarTodos = () => {
