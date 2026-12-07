@@ -29,7 +29,16 @@ import ModalSolicitarLiberacion from '../components/modals/ModalSolicitarLiberac
 const authStore = useAuthStore()
 const toast = useToast()
 const { animarVista, animarFilasTabla } = useGsapAnimations()
-const { loadRestrictions, getCoveringException, activeException } = useDateRestrictions()
+const {
+  loadRestrictions,
+  getCoveringException,
+  activeCapturaException,
+  getMinDateForModule,
+  isDateEnabled,
+  isCurrentMonth,
+  currentMonthName,
+  currentYear
+} = useDateRestrictions()
 
 const isDistrital = computed(() => Number(authStore.user?.id_tipousuario || authStore.user?.permiso) === 1)
 const isAdmin = computed(() => Number(authStore.user?.id_tipousuario || authStore.user?.permiso) === 2)
@@ -104,13 +113,19 @@ const loadAcciones = async () => {
   }
 }
 
-// Estadísticas rápidas para los badges del encabezado
+// Registros del mes vigente (exclusivamente para estadísticas y avance de Captura)
+const currentMonthRows = computed(() => {
+  return rows.value.filter(r => isCurrentMonth(String(r.fecha_programada || '').split('T')[0]))
+})
+
+// Estadísticas rápidas para los badges del encabezado (ÚNICAMENTE mes vigente)
 const stats = computed(() => {
-  const total = rows.value.length
-  const sinCapturar = rows.value.filter(r => Number(r.id_estado) === 1).length
-  const capturadas = rows.value.filter(r => Number(r.id_estado) === 2).length
-  const finalizadas = rows.value.filter(r => Number(r.id_estado) === 3).length
-  const canceladas = rows.value.filter(r => Number(r.id_estado) === 4).length
+  const list = currentMonthRows.value
+  const total = list.length
+  const sinCapturar = list.filter(r => Number(r.id_estado) === 1).length
+  const capturadas = list.filter(r => Number(r.id_estado) === 2).length
+  const finalizadas = list.filter(r => Number(r.id_estado) === 3).length
+  const canceladas = list.filter(r => Number(r.id_estado) === 4).length
   return { total, sinCapturar, capturadas, finalizadas, canceladas }
 })
 
@@ -266,6 +281,12 @@ const isTiempoVencido = (row) => {
   return false
 }
 
+const isRowMesCerrado = (row) => {
+  if (!row) return false
+  const est = Number(row.id_estado)
+  return (est === 1 || est === 2) && isTiempoVencido(row)
+}
+
 // Acciones de Distrital
 const openCaptura = (row, readOnly = false) => {
   if (!readOnly && (Number(row.id_estado) === 1 || Number(row.id_estado) === 2) && isTiempoVencido(row)) {
@@ -312,13 +333,14 @@ const openLiberacion = (row) => {
 }
 
 const openReprogramar = async (row) => {
+  const minFecha = getMinDateForModule('programacion', row.id_distrito)
   const { value: formValues } = await Swal.fire({
     title: 'Reprogramar Acción Educativa',
     html: `
       <div class="text-left space-y-3">
         <p class="text-xs text-slate-500 mb-2"><b>Acción:</b> ${row.clave_accion} - ${row.nombre_accion}</p>
         <label class="block text-xs font-semibold text-slate-700">Nueva Fecha Programada:</label>
-        <input id="swal-nueva-fecha" type="date" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500" value="${String(row.fecha_programada || '').split('T')[0]}">
+        <input id="swal-nueva-fecha" type="date" min="${minFecha}" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500" value="${String(row.fecha_programada || '').split('T')[0]}">
         <label class="block text-xs font-semibold text-slate-700 mt-2">Nueva Hora Programada:</label>
         <input id="swal-nueva-hora" type="time" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500" value="${row.hora_programada || '10:00'}">
       </div>
@@ -333,6 +355,10 @@ const openReprogramar = async (row) => {
       const hora = document.getElementById('swal-nueva-hora').value
       if (!fecha || !hora) {
         Swal.showValidationMessage('Fecha y hora son obligatorias.')
+        return false
+      }
+      if (!isDateEnabled(fecha, 'programacion', row.id_distrito)) {
+        Swal.showValidationMessage('No se puede reprogramar a una fecha de un mes pasado cerrado.')
         return false
       }
       return { fecha, hora }
@@ -411,13 +437,20 @@ const enviarRecordatorioCaptura = async (row) => {
 
   if (isConfirmed) {
     try {
+      const esCapturada = Number(row.id_estado) === 2
+      const estadoTxt = esCapturada ? 'Capturada (pendiente de finalizar)' : 'Sin Capturar'
+      const distritoDestino = Number(row.id_distrito || row.distrito || 0) || null
+
       await api.post('/notificaciones-2027/enviar', {
         id_mensaje_predeterminado: 3,
         id_acciones_educativas: row.id_acciones_educativas,
         id_tipousuario_destino: 1, // Distrital
-        titulo: 'Aviso urgente de captura de actividad',
-        mensaje_base: `Le recordamos que la acción ${row.clave_accion} en ${row.nombre_institucion} se encuentra en estado Sin Capturar y el plazo está por vencer.`,
-        comentario_adicional: 'Favor de realizar la captura y subir los formatos a la brevedad.'
+        id_distrito_destino: distritoDestino,
+        titulo: esCapturada ? 'Aviso urgente de conclusión de actividad' : 'Aviso urgente de captura de actividad',
+        mensaje_base: `Le recordamos que la acción ${row.clave_accion || ''} en ${row.nombre_institucion} se encuentra en estado ${estadoTxt} y requiere atención.`,
+        comentario_adicional: isRowMesCerrado(row)
+          ? 'El mes se encuentra cerrado; favor de solicitar la apertura extemporánea para regularizarla.'
+          : 'Favor de realizar la captura y subir los formatos a la brevedad.'
       })
       toast.success(`Recordatorio emitido a ${distritoEtiqueta}.`)
     } catch (error) {
@@ -458,6 +491,9 @@ onMounted(() => {
         target.total_encuestas = (target.total_encuestas || 0) + 1
       }
     })
+    socket.on('fechas:actualizadas', () => {
+      loadRestrictions()
+    })
   } catch (err) {
     console.warn('[SOCKET] No se pudo inicializar escucha:', err)
   }
@@ -471,6 +507,7 @@ onUnmounted(() => {
     socket.off('accion:reprogramada')
     socket.off('accion:cancelada')
     socket.off('encuesta:registrada')
+    socket.off('fechas:actualizadas')
   }
 })
 
@@ -497,7 +534,7 @@ watch(page, () => {
         <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
         <span>SISEC Institucional</span>
         <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
-        <span class="font-semibold text-slate-800 dark:text-slate-200">Captura y Seguimiento 2027</span>
+        <span class="font-semibold text-slate-800 dark:text-slate-200">Captura y Seguimiento</span>
       </nav>
 
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -508,18 +545,22 @@ watch(page, () => {
               <div class="p-2 bg-purple-100 dark:bg-purple-950/70 text-[#6B2D8B] dark:text-purple-300 rounded-xl border border-purple-200/60 dark:border-purple-800/50 shadow-2xs">
                 <CalendarRange class="w-6 h-6" />
               </div>
-              <span>Captura y Seguimiento de Acciones Educativas 2027</span>
+              <span>Captura y Seguimiento de Acciones Educativas</span>
             </h1>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-[#6B2D8B] border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800 inline-flex items-center gap-1.5">
+              <CalendarDays class="w-3.5 h-3.5" />
+              Mes vigente: {{ currentMonthName }} {{ currentYear }}
+            </span>
             <span v-if="isAdmin" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
               Modo Administrador
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            {{ isDistrital ? 'Captura la información sociodemográfica, adjunta los 4 formatos oficiales y gestiona las encuestas de satisfacción institucional.' : 'Monitorea en tiempo real el avance de captura distrital, visualiza expedientes oficiales y emite avisos institucionales.' }}
+            {{ isDistrital ? `Captura la información sociodemográfica, adjunta los 4 formatos oficiales y gestiona las encuestas. Los indicadores muestran únicamente las acciones del mes vigente (${currentMonthName} ${currentYear}); el concentrado anual se visualiza en el Dashboard y la tabla conserva todos los registros.` : `Monitorea en tiempo real el avance de captura distrital, visualiza expedientes oficiales y emite avisos. Los indicadores superiores reflejan únicamente el mes vigente (${currentMonthName} ${currentYear}) y la tabla conserva el historial completo.` }}
           </p>
         </div>
 
-        <!-- Widget Radial de Avance Global (Card Blanca / Minimalista) -->
+        <!-- Widget Radial de Avance del Mes Vigente (Card Blanca / Minimalista) -->
         <div class="flex items-center gap-4 bg-white dark:bg-slate-900 px-4 py-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm shrink-0 self-start lg:self-auto">
           <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
             <svg class="w-12 h-12 -rotate-90 transform" viewBox="0 0 36 36">
@@ -543,9 +584,9 @@ watch(page, () => {
             <span class="absolute text-[11px] font-black text-slate-800 dark:text-slate-100">{{ tasaAvance }}%</span>
           </div>
           <div class="space-y-0.5">
-            <span class="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Avance Global</span>
+            <span class="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Avance · {{ currentMonthName }} {{ currentYear }}</span>
             <span class="block text-xs text-slate-800 dark:text-slate-200 font-bold">
-              {{ stats.capturadas + stats.finalizadas }} de {{ stats.total }} atendidas
+              {{ stats.capturadas + stats.finalizadas }} de {{ stats.total }} atendidas (mes vigente)
             </span>
             <button
               type="button"
@@ -564,7 +605,7 @@ watch(page, () => {
 
     <!-- Banner Informativo: Periodo Extemporáneo Autorizado -->
     <div 
-      v-if="activeException && isDistrital"
+      v-if="activeCapturaException && isDistrital"
       class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl shadow-xs"
     >
       <div class="flex items-center gap-3">
@@ -578,8 +619,8 @@ watch(page, () => {
           </h3>
           <p class="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
             Tu dirección distrital cuenta con autorización para registrar y concluir acciones educativas del periodo 
-            <strong>{{ activeException.fecha_inicio }} al {{ activeException.fecha_fin }}</strong>. 
-            <span v-if="activeException.fecha_limite" class="font-semibold">Ventana extraordinaria vigente hasta el {{ activeException.fecha_limite }}.</span>
+            <strong>{{ activeCapturaException.fecha_inicio }} al {{ activeCapturaException.fecha_fin }}</strong>. 
+            <span v-if="activeCapturaException.fecha_limite" class="font-semibold">Ventana extraordinaria vigente hasta el {{ activeCapturaException.fecha_limite }}.</span>
           </p>
         </div>
       </div>
@@ -614,7 +655,7 @@ watch(page, () => {
             {{ stats.total }}
           </span>
           <span class="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-            Acciones programadas
+            Programadas en {{ currentMonthName }} {{ currentYear }}
           </span>
         </div>
       </button>
@@ -835,18 +876,30 @@ watch(page, () => {
           <tr
             v-for="(row, index) in pagedRows"
             :key="row.id_acciones_educativas"
-            class="tr-row transition-all duration-200 border-b border-slate-100 dark:border-slate-800 hover:bg-purple-50/40 dark:hover:bg-purple-950/20"
+            class="tr-row transition-all duration-200 border-b border-slate-100 dark:border-slate-800"
+            :class="isRowMesCerrado(row) ? 'tr-row-closed' : 'hover:bg-purple-50/40 dark:hover:bg-purple-950/20'"
           >
             <!-- Línea de color distintivo del catálogo -->
-            <td class="w-2 p-0" :style="{ backgroundColor: row.color || row.color_vertiente || '#6B2D8B' }" title="Color distintivo de la acción"></td>
+            <td
+              class="w-2 p-0"
+              :class="{ 'opacity-45': isRowMesCerrado(row) }"
+              :style="{ backgroundColor: isRowMesCerrado(row) ? '#64748b' : (row.color || row.color_vertiente || '#6B2D8B') }"
+              :title="isRowMesCerrado(row) ? 'Mes cerrado (registro inhabilitado)' : 'Color distintivo de la acción'"
+            ></td>
 
             <!-- Consecutivo -->
-            <td class="px-5 py-4 text-center font-bold text-slate-500 dark:text-slate-400 text-sm">
+            <td
+              class="px-5 py-4 text-center font-bold text-slate-500 dark:text-slate-400 text-sm"
+              :class="{ 'opacity-45 grayscale select-none': isRowMesCerrado(row) }"
+            >
               {{ (page - 1) * pageSize + index + 1 }}
             </td>
 
             <!-- Folio e Identificación de Acción -->
-            <td class="px-5 py-4">
+            <td
+              class="px-5 py-4"
+              :class="{ 'opacity-45 grayscale select-none': isRowMesCerrado(row) }"
+            >
               <div class="flex flex-col gap-1">
                 <div>
                   <span
@@ -869,7 +922,10 @@ watch(page, () => {
             </td>
 
             <!-- Institución y Ubicación -->
-            <td class="px-5 py-4">
+            <td
+              class="px-5 py-4"
+              :class="{ 'opacity-45 grayscale select-none': isRowMesCerrado(row) }"
+            >
               <div class="flex flex-col gap-1">
                 <span class="font-semibold text-slate-900 dark:text-slate-100 text-sm line-clamp-1" :title="row.nombre_institucion">
                   {{ row.nombre_institucion }}
@@ -878,7 +934,7 @@ watch(page, () => {
                   <span class="text-[11px] text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">
                     {{ row.tipo_institucion || 'Espacio visitado' }}
                   </span>
-                  <template v-if="isAdmin">
+                  <template v-if="isAdmin || isSuperAdmin">
                     <span
                       v-if="row.id_distrito === 0 || row.distrito === 0 || String(row.id_distrito) === '0' || row.distrito === 'Central' || row.distrito === 'Admin' || row.es_central"
                       class="text-[11px] font-bold text-purple-800 dark:text-purple-300 bg-purple-100/90 dark:bg-purple-950/60 px-2.5 py-0.5 rounded-md border border-purple-300 dark:border-purple-700 shadow-2xs"
@@ -897,7 +953,10 @@ watch(page, () => {
             </td>
 
             <!-- Fecha y Hora Programada -->
-            <td class="px-5 py-4">
+            <td
+              class="px-5 py-4"
+              :class="{ 'opacity-45 grayscale select-none': isRowMesCerrado(row) }"
+            >
               <div class="flex flex-col gap-0.5">
                 <div class="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
                   <CalendarDays class="w-4 h-4 text-purple-600 shrink-0" />
@@ -912,13 +971,14 @@ watch(page, () => {
 
             <!-- Estado Visual Badge (4 Estados) -->
             <td class="px-5 py-4 text-center">
-              <div class="inline-flex flex-col items-center gap-1">
+              <div class="inline-flex flex-col items-center gap-1.5">
                 <span
                   class="px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
-                  :class="getEstadoBadgeClass(row.id_estado)"
+                  :class="[getEstadoBadgeClass(row.id_estado), isRowMesCerrado(row) ? 'opacity-50 grayscale' : '']"
                 >
                   <span class="w-2 h-2 rounded-full" :class="{
-                    'bg-amber-500 animate-pulse': Number(row.id_estado) === 1,
+                    'bg-amber-500': Number(row.id_estado) === 1,
+                    'animate-pulse': Number(row.id_estado) === 1 && !isRowMesCerrado(row),
                     'bg-blue-500': Number(row.id_estado) === 2,
                     'bg-emerald-500': Number(row.id_estado) === 3,
                     'bg-rose-500': Number(row.id_estado) === 4
@@ -926,16 +986,21 @@ watch(page, () => {
                   {{ row.estado_accion || (Number(row.id_estado) === 1 ? 'Sin capturar' : Number(row.id_estado) === 2 ? 'Capturada' : Number(row.id_estado) === 3 ? 'Finalizada' : 'Cancelada') }}
                 </span>
 
-                <!-- Indicador de Mes Cerrado / Tiempo Vencido -->
+                <!-- Indicador de Mes Cerrado / Tiempo Vencido en Rojo (100% visible sobre capa gris) -->
                 <span 
-                  v-if="(Number(row.id_estado) === 1 || Number(row.id_estado) === 2) && isTiempoVencido(row)"
-                  class="text-[9px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-300 dark:border-amber-700 shadow-xs"
+                  v-if="isRowMesCerrado(row)"
+                  class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/90 px-2.5 py-0.5 rounded-full border border-red-400 dark:border-red-500/80 shadow-xs"
                 >
+                  <Lock class="w-3 h-3 text-red-600 dark:text-red-400 shrink-0" />
                   Mes cerrado
                 </span>
 
                 <!-- Contador de encuestas respondidas ÚNICAMENTE para capturadas y finalizadas con folio (nunca en canceladas) -->
-                <span v-if="(Number(row.id_estado) === 2 || Number(row.id_estado) === 3) && hasFolio(row)" class="text-[10px] text-slate-500 font-medium">
+                <span
+                  v-if="(Number(row.id_estado) === 2 || Number(row.id_estado) === 3) && hasFolio(row)"
+                  class="text-[10px] text-slate-500 font-medium"
+                  :class="{ 'opacity-45': isRowMesCerrado(row) }"
+                >
                   {{ row.total_encuestas || 0 }} encuesta(s)
                 </span>
               </div>
@@ -956,7 +1021,35 @@ watch(page, () => {
                 </button>
               </div>
 
-              <!-- CASO 2: VISTA EXCLUSIVA PARA ADMINISTRADOR (Solo Lectura + Recordatorios) -->
+              <!-- CASO 2: MES PASADO CERRADO -> Para TODOS los roles (Distrito, Admin, Superadmin) -->
+              <!-- Solo el botón de Solicitar apertura (Distrito) o Recordatorio (Admin / Superadmin) habilitado -->
+              <div v-else-if="isRowMesCerrado(row)" class="flex items-center justify-center">
+                <AppButton
+                  v-if="isDistrital"
+                  variant="secondary"
+                  size="sm"
+                  class="bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/70 dark:border-amber-600/80 font-semibold shadow-sm"
+                  title="El plazo de captura ha vencido (mes cerrado). Clic para solicitar la apertura del mes al Administrador"
+                  @click="openLiberacion(row)"
+                >
+                  <template #icon><Send class="w-4 h-4 text-amber-600 dark:text-amber-400" /></template>
+                  Solicitar apertura
+                </AppButton>
+
+                <AppButton
+                  v-else
+                  variant="secondary"
+                  size="sm"
+                  class="bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/70 dark:border-amber-600/80 font-semibold shadow-sm"
+                  title="Mes cerrado. Enviar recordatorio al distrito para regularizar la actividad"
+                  @click="enviarRecordatorioCaptura(row)"
+                >
+                  <template #icon><BellRing class="w-4 h-4 text-amber-600 dark:text-amber-400" /></template>
+                  Recordatorio
+                </AppButton>
+              </div>
+
+              <!-- CASO 3: VISTA EXCLUSIVA PARA ADMINISTRADOR (Mes vigente / con excepción) -->
               <div v-else-if="isAdmin" class="flex items-center justify-center gap-2">
                 <!-- Encuesta: solo para estados 2 y 3 SI tiene folio institucional -->
                 <AppButton
@@ -997,25 +1090,10 @@ watch(page, () => {
                 </AppButton>
               </div>
 
-              <!-- CASO 3: VISTA PARA DISTRITAL / SUPERADMIN (Operativa Completa) -->
+              <!-- CASO 4: VISTA PARA DISTRITAL / SUPERADMIN (Operativa Completa en Mes Vigente) -->
               <div v-else class="flex items-center justify-center gap-1.5 flex-wrap">
-                <!-- SUB-CASO A: TIEMPO DE CAPTURA VENCIDO (ESTADO 1 O 2 CON MES CERRADO / PLAZO VENCIDO) -->
-                <!-- Botones operativos deshabilitados y ÚNICAMENTE se muestra el botón Send para solicitar apertura -->
-                <template v-if="(Number(row.id_estado) === 1 || Number(row.id_estado) === 2) && isTiempoVencido(row)">
-                  <AppButton
-                    variant="secondary"
-                    size="sm"
-                    class="bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-700 font-semibold shadow-xs"
-                    title="El plazo de captura ha vencido (mes cerrado). Clic para solicitar la apertura del mes al Administrador"
-                    @click="openLiberacion(row)"
-                  >
-                    <template #icon><Send class="w-4 h-4 text-amber-600 dark:text-amber-400" /></template>
-                    Solicitar apertura
-                  </AppButton>
-                </template>
-
                 <!-- SUB-CASO B: ESTADO 1: SIN CAPTURAR (DENTRO DEL PERIODO VIGENTE) -->
-                <template v-else-if="Number(row.id_estado) === 1">
+                <template v-if="Number(row.id_estado) === 1">
                   <AppButton
                     variant="primary"
                     size="sm"
@@ -1238,3 +1316,18 @@ watch(page, () => {
     </AppModal>
   </div>
 </template>
+
+<style>
+/* Capa gris de fila inhabilitada para registros de meses pasados cerrados */
+tbody tr.tr-row.tr-row-closed,
+tbody tr.tr-row.tr-row-closed:nth-child(even),
+tbody tr.tr-row.tr-row-closed:hover {
+  background-color: rgba(148, 163, 184, 0.24) !important;
+}
+
+.dark tbody tr.tr-row.tr-row-closed,
+.dark tbody tr.tr-row.tr-row-closed:nth-child(even),
+.dark tbody tr.tr-row.tr-row-closed:hover {
+  background-color: rgba(148, 163, 184, 0.14) !important;
+}
+</style>

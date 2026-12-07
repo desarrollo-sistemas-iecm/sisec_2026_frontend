@@ -1,6 +1,8 @@
 <script setup>
 import { computed, useId } from 'vue'
 
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps({
   modelValue: {
     type: [String, Number],

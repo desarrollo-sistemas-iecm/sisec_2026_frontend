@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch, nextTick } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch, nextTick } from 'vue'
 import Swal from 'sweetalert2'
 import gsap from 'gsap'
 import {
@@ -10,6 +10,7 @@ import {
   Navigation, Phone, BadgeCheck, ChevronRight
 } from '@lucide/vue'
 import api from '../services/api.js'
+import { getSocket } from '../services/socket.js'
 import { useToast } from '../composables/useToast.js'
 import { useDateRestrictions } from '../composables/useDateRestrictions.js'
 import { useAuthStore } from '../stores/authStore.js'
@@ -44,10 +45,38 @@ const {
   isPastMonth,
   isGlobalDisabled,
   activeDistrictException,
+  activeProgramacionException,
+  getActiveExceptionsForModule,
+  getMinDateForModule,
+  firstDayCurrentMonth,
   currentMonthName,
   currentYear,
   alertPastMonthBlocked
 } = useDateRestrictions()
+
+// Restricción dinámica del selector de Fecha Programada (solo mes vigente o periodos habilitados para Programación/Ambos)
+const excepcionesProgramacion = computed(() => getActiveExceptionsForModule('programacion'))
+const minFechaProgramada = computed(() => getMinDateForModule('programacion'))
+const rangosExcepcionTexto = computed(() =>
+  excepcionesProgramacion.value
+    .map(e => `${e.fecha_inicio} al ${e.fecha_fin}`)
+    .join(', ')
+)
+const fechaRechazadaMsg = ref('')
+
+const getMensajeFechaNoPermitida = () => {
+  if (excepcionesProgramacion.value.length > 0) {
+    return `Esa fecha corresponde a un mes cerrado. Solo puedes programar en el periodo habilitado (${rangosExcepcionTexto.value}) o a partir del mes vigente (${currentMonthName} ${currentYear}).`
+  }
+  return `No se pueden ingresar fechas de meses pasados. Solo está habilitado a partir de ${currentMonthName} ${currentYear} (${firstDayCurrentMonth}).`
+}
+
+const fechaProgramadaError = computed(() => {
+  if (form.fecha_programada && !isDateEnabled(form.fecha_programada, 'programacion')) {
+    return getMensajeFechaNoPermitida()
+  }
+  return fechaRechazadaMsg.value
+})
 
 // Formulario 2027 (Estructura Unificada)
 const form = reactive({
@@ -210,6 +239,53 @@ const loadCatalogos = async () => {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// AUTOCOMPLETADO INTELIGENTE DE SEDES, CALLES Y CONTACTOS
+// ─────────────────────────────────────────────────────────────────────────────
+const sedesFrecuentes = ref([])
+const showSedesDropdown = ref(false)
+const showCallesDropdown = ref(false)
+
+const loadSedesFrecuentes = async () => {
+  try {
+    const { data } = await api.get('/programacion-2027/sedes-frecuentes')
+    sedesFrecuentes.value = data?.data ?? []
+  } catch (err) {
+    console.warn('No se pudieron precargar sedes frecuentes:', err.message)
+  }
+}
+
+const sugerenciasInstitucion = computed(() => {
+  const q = String(form.nombre_institucion || '').trim().toLowerCase()
+  if (q.length < 2) return []
+  return sedesFrecuentes.value.filter(s => 
+    String(s.nombre_institucion || '').toLowerCase().includes(q)
+  ).slice(0, 5)
+})
+
+const sugerenciasCalle = computed(() => {
+  const q = String(form.calle_numero || '').trim().toLowerCase()
+  if (q.length < 2) return []
+  return sedesFrecuentes.value.filter(s => 
+    String(s.calle_numero || '').toLowerCase().includes(q)
+  ).slice(0, 5)
+})
+
+const aplicarSugerencia = (sede) => {
+  if (!sede) return
+  if (sede.nombre_institucion) form.nombre_institucion = sede.nombre_institucion
+  if (sede.calle_numero) form.calle_numero = sede.calle_numero
+  if (sede.colonia) form.colonia = sede.colonia
+  if (sede.id_demarcacion) form.id_demarcacion = sede.id_demarcacion
+  if (sede.cp) form.cp = sede.cp
+  if (sede.id_tipo_institucion) form.id_tipo_institucion = sede.id_tipo_institucion
+  if (sede.nombre_contacto) form.nombre_contacto = sede.nombre_contacto
+  if (sede.telefono_contacto) form.telefono_contacto = sede.telefono_contacto
+  showSedesDropdown.value = false
+  showCallesDropdown.value = false
+  toast.success('Sede y domicilio autocompletados. Puedes editarlos libremente.')
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // VALIDACIÓN ESTRICTA AL 100%
 // ─────────────────────────────────────────────────────────────────────────────
 const validarFormulario = () => {
@@ -331,9 +407,55 @@ const onSubmit = async () => {
   }
 }
 
+// Validación en vivo de Fecha Programada: impide seleccionar o teclear meses pasados cerrados
+watch(() => form.fecha_programada, (val) => {
+  if (!val) return
+  if (String(val).length === 10) {
+    if (!isDateEnabled(val, 'programacion')) {
+      const msg = getMensajeFechaNoPermitida()
+      fechaRechazadaMsg.value = msg
+      toast.warning(msg)
+      form.fecha_programada = ''
+    } else {
+      fechaRechazadaMsg.value = ''
+    }
+  }
+})
+
+// Si las habilitaciones cambian en tiempo real (ej. el Admin cierra un mes pasado), revalidar la fecha elegida
+watch(configs, () => {
+  if (form.fecha_programada && !isDateEnabled(form.fecha_programada, 'programacion')) {
+    const msg = getMensajeFechaNoPermitida()
+    fechaRechazadaMsg.value = msg
+    toast.warning('El periodo extemporáneo de programación fue cerrado. Selecciona una fecha del mes vigente.')
+    form.fecha_programada = ''
+  } else if (form.fecha_programada) {
+    fechaRechazadaMsg.value = ''
+  }
+})
+
+let socket = null
 onMounted(() => {
   loadCatalogos()
   loadRestrictions()
+  loadSedesFrecuentes()
+
+  try {
+    socket = getSocket()
+    if (socket) {
+      socket.on('fechas:actualizadas', () => {
+        loadRestrictions()
+      })
+    }
+  } catch (err) {
+    console.warn('[PROGRAMACION] No se pudo conectar socket de fechas:', err)
+  }
+})
+
+onUnmounted(() => {
+  if (socket) {
+    socket.off('fechas:actualizadas')
+  }
 })
 </script>
 
@@ -351,7 +473,7 @@ onMounted(() => {
         <ChevronRight class="w-3 h-3 text-slate-400" />
         <span>SISEC Institucional</span>
         <ChevronRight class="w-3 h-3 text-slate-400" />
-        <span class="font-semibold text-slate-800 dark:text-slate-200">Programación 2027</span>
+        <span class="font-semibold text-slate-800 dark:text-slate-200">Programación</span>
       </nav>
 
       <!-- Título principal y badges de estado -->
@@ -383,7 +505,7 @@ onMounted(() => {
 
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-purple-50 text-[#6B2D8B] dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800/70">
             <span class="w-2 h-2 rounded-full bg-[#6B2D8B] animate-pulse"></span>
-            Modelo 2027
+            Educación Cívica
           </span>
 
           <div class="flex items-center gap-3 bg-white dark:bg-slate-900 px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm text-xs">
@@ -587,15 +709,47 @@ onMounted(() => {
                 </AppSelect>
               </div>
 
-              <div>
+              <div class="relative">
                 <AppInput 
                   v-model="form.nombre_institucion" 
                   label="Nombre de la institución o espacio" 
                   required 
                   placeholder="Ej. Escuela Primaria Benito Juárez" 
+                  @focus="showSedesDropdown = true"
+                  @blur="setTimeout(() => { showSedesDropdown = false }, 250)"
                 >
                   <template #icon><School class="w-4 h-4 text-blue-600 dark:text-blue-400" /></template>
                 </AppInput>
+
+                <!-- Menú flotante de sugerencias inteligentes para Institución -->
+                <div 
+                  v-if="showSedesDropdown && sugerenciasInstitucion.length > 0" 
+                  class="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 rounded-xl shadow-2xl overflow-hidden py-1"
+                >
+                  <div class="px-3 py-1.5 bg-purple-50 dark:bg-purple-950/70 text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300 flex items-center justify-between border-b border-purple-100 dark:border-purple-900/40">
+                    <span class="font-semibold tracking-wide">Sugerencias previas ({{ sugerenciasInstitucion.length }})</span>
+                    <span class="text-[9px] text-purple-500">Clic para autocompletar</span>
+                  </div>
+                  <button
+                    v-for="(item, idx) in sugerenciasInstitucion"
+                    :key="idx"
+                    type="button"
+                    @mousedown.prevent="aplicarSugerencia(item)"
+                    class="w-full text-left px-3.5 py-2 hover:bg-purple-50/80 dark:hover:bg-purple-950/50 transition-colors border-b border-slate-100 dark:border-slate-800/60 last:border-0 cursor-pointer group"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-[#6B2D8B] dark:group-hover:text-purple-300">
+                        {{ item.nombre_institucion }}
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {{ item.calle_numero }}, Col. {{ item.colonia }} (CP {{ item.cp }})
+                    </p>
+                    <p v-if="item.nombre_contacto" class="text-[10px] text-purple-600 dark:text-purple-400 mt-0.5">
+                      {{ item.nombre_contacto }} — {{ item.telefono_contacto }}
+                    </p>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -626,10 +780,50 @@ onMounted(() => {
             </p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-1">
-              <div class="col-span-1 md:col-span-2">
-                <AppInput v-model="form.calle_numero" label="Calle y número" required placeholder="Ej. Av. Insurgentes Sur 123">
+              <div class="col-span-1 md:col-span-2 relative">
+                <AppInput 
+                  v-model="form.calle_numero" 
+                  label="Calle y número" 
+                  required 
+                  placeholder="Ej. Av. Insurgentes Sur 123"
+                  @focus="showCallesDropdown = true"
+                  @blur="setTimeout(() => { showCallesDropdown = false }, 250)"
+                >
                   <template #icon><MapPin class="w-4 h-4 text-emerald-600 dark:text-emerald-400" /></template>
                 </AppInput>
+
+                <!-- Menú flotante de sugerencias inteligentes para Calle -->
+                <div 
+                  v-if="showCallesDropdown && sugerenciasCalle.length > 0" 
+                  class="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-xl shadow-2xl overflow-hidden py-1"
+                >
+                  <div class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/70 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center justify-between border-b border-emerald-100 dark:border-emerald-900/40">
+                    <span class="font-semibold tracking-wide">Domicilios previos coincidentes ({{ sugerenciasCalle.length }})</span>
+                    <span class="text-[9px] text-emerald-600">Clic para autocompletar</span>
+                  </div>
+                  <button
+                    v-for="(item, idx) in sugerenciasCalle"
+                    :key="idx"
+                    type="button"
+                    @mousedown.prevent="aplicarSugerencia(item)"
+                    class="w-full text-left px-3.5 py-2 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/50 transition-colors border-b border-slate-100 dark:border-slate-800/60 last:border-0 cursor-pointer group"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
+                        {{ item.calle_numero }}
+                      </span>
+                      <span class="text-[10px] font-semibold text-slate-400">
+                        {{ item.nombre_institucion }}
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      Col. {{ item.colonia }} (CP {{ item.cp }})
+                    </p>
+                    <p v-if="item.nombre_contacto" class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+                      {{ item.nombre_contacto }} — {{ item.telefono_contacto }}
+                    </p>
+                  </button>
+                </div>
               </div>
 
               <div class="col-span-1">
@@ -748,7 +942,7 @@ onMounted(() => {
           <div class="space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <div class="flex items-center gap-2">
-                <Calendar class="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <CalendarDays class="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <h2 class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
                   Fecha, Horario y Personal Comisionado
                 </h2>
@@ -766,15 +960,30 @@ onMounted(() => {
             </p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
-              <div>
+              <div class="space-y-1.5">
                 <AppInput 
                   v-model="form.fecha_programada" 
                   type="date" 
                   label="Fecha programada" 
+                  :min="minFechaProgramada"
+                  :error="fechaProgramadaError"
                   required 
                 >
-                  <template #icon><Calendar class="w-4 h-4 text-amber-600 dark:text-amber-400" /></template>
+                  <template #icon><CalendarDays class="w-4 h-4 text-amber-600 dark:text-amber-400" /></template>
                 </AppInput>
+                <p
+                  v-if="excepcionesProgramacion.length > 0 && !fechaProgramadaError"
+                  class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5"
+                >
+                  <CheckCircle2 class="w-3.5 h-3.5 shrink-0" />
+                  <span>Habilitado: periodo autorizado ({{ rangosExcepcionTexto }}) y mes vigente ({{ currentMonthName }} {{ currentYear }} en adelante).</span>
+                </p>
+                <p
+                  v-else-if="!fechaProgramadaError"
+                  class="text-[11px] text-slate-500 dark:text-slate-400"
+                >
+                  Habilitado a partir del mes vigente ({{ currentMonthName }} {{ currentYear }}). Meses pasados cerrados.
+                </p>
               </div>
 
               <div>

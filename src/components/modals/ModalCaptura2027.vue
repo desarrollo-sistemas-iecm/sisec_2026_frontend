@@ -94,40 +94,45 @@ const generosList = [
     label: 'Mujer',
     dotColor: '#EC4899', // Pink / Rosa
     badgeClass: 'bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border-pink-200/80 dark:border-pink-800/40',
-    totalClass: 'bg-pink-50/70 dark:bg-pink-950/30 text-pink-800 dark:text-pink-200 font-extrabold',
-    rowHover: 'hover:bg-pink-50/20 dark:hover:bg-pink-950/10'
+    cellClass: 'bg-pink-50/90 dark:bg-pink-950/50 text-pink-800 dark:text-pink-200 border-r border-pink-200/80 dark:border-pink-900/40',
+    totalClass: 'bg-pink-100/90 dark:bg-pink-950/70 text-pink-900 dark:text-pink-200 font-black',
+    rowHover: 'hover:bg-pink-50/30 dark:hover:bg-pink-950/20'
   },
   {
     key: 'hombres',
     label: 'Hombre',
     dotColor: '#2563EB', // Blue / Azul
     badgeClass: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-800/40',
-    totalClass: 'bg-blue-50/70 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 font-extrabold',
-    rowHover: 'hover:bg-blue-50/20 dark:hover:bg-blue-950/10'
+    cellClass: 'bg-blue-50/90 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 border-r border-blue-200/80 dark:border-blue-900/40',
+    totalClass: 'bg-blue-100/90 dark:bg-blue-950/70 text-blue-900 dark:text-blue-200 font-black',
+    rowHover: 'hover:bg-blue-50/30 dark:hover:bg-blue-950/20'
   },
   {
     key: 'no_binario',
     label: 'Persona no binaria',
     dotColor: '#8B5CF6', // Purple / Violeta
     badgeClass: 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200/80 dark:border-purple-800/40',
-    totalClass: 'bg-purple-50/70 dark:bg-purple-950/30 text-purple-800 dark:text-purple-200 font-extrabold',
-    rowHover: 'hover:bg-purple-50/20 dark:hover:bg-purple-950/10'
+    cellClass: 'bg-purple-50/90 dark:bg-purple-950/50 text-purple-800 dark:text-purple-200 border-r border-purple-200/80 dark:border-purple-900/40',
+    totalClass: 'bg-purple-100/90 dark:bg-purple-950/70 text-purple-900 dark:text-purple-200 font-black',
+    rowHover: 'hover:bg-purple-50/30 dark:hover:bg-purple-950/20'
   },
   {
     key: 'Otro',
     label: 'Otro',
     dotColor: '#F59E0B', // Amber / Ámbar
     badgeClass: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/40',
-    totalClass: 'bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 font-extrabold',
-    rowHover: 'hover:bg-amber-50/20 dark:hover:bg-amber-950/10'
+    cellClass: 'bg-amber-50/90 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border-r border-amber-200/80 dark:border-amber-900/40',
+    totalClass: 'bg-amber-100/90 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-black',
+    rowHover: 'hover:bg-amber-50/30 dark:hover:bg-amber-950/20'
   },
   {
     key: 'prefiero_no_decirlo',
     label: 'Prefiero no decirlo',
     dotColor: '#64748B', // Slate / Gris
     badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700',
-    totalClass: 'bg-slate-100/70 dark:bg-slate-800/50 text-slate-800 dark:text-slate-200 font-extrabold',
-    rowHover: 'hover:bg-slate-50/50 dark:hover:bg-white/[0.02]'
+    cellClass: 'bg-slate-100/90 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 border-r border-slate-300/80 dark:border-slate-700',
+    totalClass: 'bg-slate-200/90 dark:bg-slate-800 text-slate-900 dark:text-slate-200 font-black',
+    rowHover: 'hover:bg-slate-100/50 dark:hover:bg-slate-800/40'
   }
 ]
 
@@ -137,8 +142,8 @@ const gruposEdadList = [
     label: 'Primera infancia (0 - 5 años)',
     shortLabel: 'Primera infancia (0-5)',
     color: '#0284C7', // Sky
-    headerClass: 'bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/40',
-    footerClass: 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/40',
+    headerClass: 'bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-200 border-r border-sky-200/80 dark:border-sky-800/40',
+    footerClass: 'bg-sky-100/80 dark:bg-sky-950/70 text-sky-900 dark:text-sky-200 border-r border-sky-200/80 dark:border-sky-800/40',
     focusRing: 'focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20'
   },
   {
@@ -146,8 +151,8 @@ const gruposEdadList = [
     label: 'Niñez (6 - 11 años)',
     shortLabel: 'Niñez (6-11)',
     color: '#0D9488', // Teal
-    headerClass: 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border-teal-200/80 dark:border-teal-800/40',
-    footerClass: 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200/80 dark:border-teal-800/40',
+    headerClass: 'bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 border-r border-teal-200/80 dark:border-teal-800/40',
+    footerClass: 'bg-teal-100/80 dark:bg-teal-950/70 text-teal-900 dark:text-teal-200 border-r border-teal-200/80 dark:border-teal-800/40',
     focusRing: 'focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20'
   },
   {
@@ -155,8 +160,8 @@ const gruposEdadList = [
     label: 'Adolescencia (12 - 17 años)',
     shortLabel: 'Adolescencia (12-17)',
     color: '#4F46E5', // Indigo
-    headerClass: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/40',
-    footerClass: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800/40',
+    headerClass: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 border-r border-indigo-200/80 dark:border-indigo-800/40',
+    footerClass: 'bg-indigo-100/80 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-200 border-r border-indigo-200/80 dark:border-indigo-800/40',
     focusRing: 'focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20'
   },
   {
@@ -164,8 +169,8 @@ const gruposEdadList = [
     label: 'Jóvenes (18 - 29 años)',
     shortLabel: 'Jóvenes (18-29)',
     color: '#059669', // Emerald
-    headerClass: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/40',
-    footerClass: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/40',
+    headerClass: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-r border-emerald-200/80 dark:border-emerald-800/40',
+    footerClass: 'bg-emerald-100/80 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-r border-emerald-200/80 dark:border-emerald-800/40',
     focusRing: 'focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
   },
   {
@@ -173,8 +178,8 @@ const gruposEdadList = [
     label: 'Personas adultas (30 - 59 años)',
     shortLabel: 'Adultos (30-59)',
     color: '#D97706', // Amber
-    headerClass: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/40',
-    footerClass: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/40',
+    headerClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border-r border-amber-200/80 dark:border-amber-800/40',
+    footerClass: 'bg-amber-100/80 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border-r border-amber-200/80 dark:border-amber-800/40',
     focusRing: 'focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20'
   },
   {
@@ -182,8 +187,8 @@ const gruposEdadList = [
     label: 'Personas mayores (60+ años)',
     shortLabel: 'Mayores (60+)',
     color: '#7C3AED', // Purple
-    headerClass: 'bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 border-purple-200/80 dark:border-purple-800/40',
-    footerClass: 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200/80 dark:border-purple-800/40',
+    headerClass: 'bg-purple-50 dark:bg-purple-950/50 text-purple-800 dark:text-purple-200 border-r border-purple-200/80 dark:border-purple-800/40',
+    footerClass: 'bg-purple-100/80 dark:bg-purple-950/70 text-purple-900 dark:text-purple-200 border-r border-purple-200/80 dark:border-purple-800/40',
     focusRing: 'focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20'
   }
 ]
@@ -244,6 +249,16 @@ const estaFinalizada = computed(() => {
   return props.actividad?.id_estado === 3 || props.actividad?.estado_accion === 'Finalizada'
 })
 
+const fueGuardadaEnSesion = ref(false)
+const isInformacionGuardada = computed(() => {
+  if (fueGuardadaEnSesion.value) return true
+  const est = Number(props.actividad?.id_estado || 0)
+  if (est >= 2) return true
+  const fol = String(props.actividad?.folio_accion_educativa || '').trim().toLowerCase()
+  if (fol && !fol.includes('sin folio')) return true
+  return false
+})
+
 const readOnlyComputed = computed(() => {
   return props.isReadOnly || estaFinalizada.value
 })
@@ -258,6 +273,7 @@ watch(() => props.open, async (isOpen) => {
     cargandoArchivo.value = null
     mostrarVisor.value = false
     visorData.value = null
+    fueGuardadaEnSesion.value = false
 
     modalidad.value = props.actividad.modalidad ?? 0
     fechaRealizacion.value = props.actividad.fecha_programada ? String(props.actividad.fecha_programada).split('T')[0] : ''
@@ -476,6 +492,8 @@ const guardarInformacion = async () => {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
 
+    fueGuardadaEnSesion.value = true
+
     await Swal.fire({
       icon: 'success',
       title: '¡Información Guardada!',
@@ -665,33 +683,31 @@ const finalizarAccion = async () => {
           <table class="w-full text-xs text-left border-collapse">
             <thead class="bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-white/10">
               <tr>
-                <th class="p-3 pl-4 min-w-[170px] font-bold uppercase text-[11px] tracking-wider text-slate-600 dark:text-slate-400">
+                <th class="p-3 pl-4 min-w-[170px] font-bold uppercase text-[11px] tracking-wider text-slate-700 dark:text-slate-300 bg-slate-200/60 dark:bg-slate-800/80 border-r border-slate-200 dark:border-white/10">
                   Género
                 </th>
-                <!-- Columnas de Grupos de Edad con color distintivo -->
-                <th v-for="e in gruposEdadList" :key="e.idx" class="p-2.5 text-center min-w-[125px]">
-                  <div class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold leading-tight shadow-2xs" :class="e.headerClass">
-                    <span class="hidden md:inline">{{ e.label }}</span>
-                    <span class="md:hidden">{{ e.shortLabel }}</span>
-                  </div>
+                <!-- Columnas de Grupos de Edad con color distintivo cubriendo toda la celda -->
+                <th v-for="e in gruposEdadList" :key="e.idx" class="p-2.5 text-center min-w-[125px] border-r text-[11px] font-bold leading-tight" :class="e.headerClass">
+                  <span class="hidden md:inline">{{ e.label }}</span>
+                  <span class="md:hidden">{{ e.shortLabel }}</span>
                 </th>
-                <th class="p-3 text-center bg-purple-100/70 dark:bg-purple-950/50 text-[#6B2D8B] dark:text-purple-300 font-black text-[11px] uppercase tracking-wider min-w-[95px]">
+                <th class="p-3 text-center bg-purple-100/80 dark:bg-purple-950/60 text-[#6B2D8B] dark:text-purple-300 font-black text-[11px] uppercase tracking-wider min-w-[95px]">
                   Total Fila
                 </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-white/5">
               <tr v-for="g in generosList" :key="g.key" :class="[g.rowHover, 'transition-colors']">
-                <!-- Etiqueta de Género con color y viñeta distintiva -->
-                <td class="p-2.5 pl-4">
-                  <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs font-bold shadow-2xs" :class="g.badgeClass">
+                <!-- Etiqueta de Género pintando toda la celda -->
+                <td class="p-2.5 pl-4 font-bold text-xs" :class="g.cellClass">
+                  <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs" :style="{ backgroundColor: g.dotColor }"></span>
-                    <span>{{ g.label }}</span>
+                    <span class="font-bold tracking-tight">{{ g.label }}</span>
                   </div>
                 </td>
 
                 <!-- Inputs de conteo por edad -->
-                <td v-for="e in gruposEdadList" :key="e.idx" class="p-2 text-center">
+                <td v-for="e in gruposEdadList" :key="e.idx" class="p-2 text-center border-r border-slate-100 dark:border-white/5">
                   <input
                     v-model.number="matriz[`G_${g.key}_${e.idx}`]"
                     type="number"
@@ -710,14 +726,12 @@ const finalizarAccion = async () => {
             </tbody>
             <tfoot class="bg-slate-100/90 dark:bg-slate-800/90 font-extrabold border-t-2 border-slate-300 dark:border-white/20">
               <tr>
-                <td class="p-3 pl-4 text-slate-800 dark:text-slate-100 text-xs font-black uppercase tracking-wider">
+                <td class="p-3 pl-4 text-slate-800 dark:text-slate-100 text-xs font-black uppercase tracking-wider border-r border-slate-200 dark:border-white/10 bg-slate-200/60 dark:bg-slate-800/80">
                   Total por Edad:
                 </td>
-                <!-- Totales por columna de edad con su color respectivo -->
-                <td v-for="e in gruposEdadList" :key="e.idx" class="p-2.5 text-center">
-                  <span class="inline-block px-3 py-1 rounded-lg border font-black text-sm shadow-2xs" :class="e.footerClass">
-                    {{ totalesPorEdad[e.idx] }}
-                  </span>
+                <!-- Totales por columna de edad con su color respectivo cubriendo toda la celda -->
+                <td v-for="e in gruposEdadList" :key="e.idx" class="p-2.5 text-center font-black text-sm" :class="e.footerClass">
+                  {{ totalesPorEdad[e.idx] }}
                 </td>
                 <td class="p-3 text-center bg-[#6B2D8B] text-white font-black text-base shadow-sm">
                   {{ totalGeneral }}
@@ -845,13 +859,25 @@ const finalizarAccion = async () => {
           -->
 
           <!-- Archivo 4 (Ahora 3 en vista): Encuesta de satisfacción consolidada (Estilo Verde Institucional ancho completo) -->
-          <div class="md:col-span-2 p-4 bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-950/30 dark:to-emerald-900/20 border-2 border-dashed border-emerald-500/50 rounded-xl space-y-3 shadow-xs">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                <FileCheck2 class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <div 
+            class="md:col-span-2 p-4 rounded-xl space-y-3 shadow-xs transition-all duration-300"
+            :class="isInformacionGuardada 
+              ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/40 dark:from-emerald-950/30 dark:to-emerald-900/20 border-2 border-dashed border-emerald-500/50' 
+              : 'bg-slate-50 dark:bg-slate-900/40 border-2 border-dashed border-slate-300 dark:border-slate-700/60 opacity-85'"
+          >
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span 
+                class="text-xs font-bold flex items-center gap-1.5"
+                :class="isInformacionGuardada ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-400'"
+              >
+                <FileCheck2 class="w-4 h-4 shrink-0" :class="isInformacionGuardada ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'" />
                 <span>3. Encuestas de satisfacción consolidadas</span>
               </span>
-              <span v-if="archivosExistentes.archivo4 || archivo4" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 border border-emerald-300 dark:border-emerald-700">
+
+              <span v-if="!isInformacionGuardada" class="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-700 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                <Lock class="w-3 h-3 text-amber-600" /> Requiere Guardar Información Primero
+              </span>
+              <span v-else-if="archivosExistentes.archivo4 || archivo4" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 border border-emerald-300 dark:border-emerald-700">
                 <CheckCircle class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {{ archivo4 ? 'Por guardar' : 'Consolidado Listo' }}
               </span>
               <span v-else class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/50 border border-emerald-300/60 dark:border-emerald-700/60 px-2 py-0.5 rounded-full shrink-0">
@@ -862,13 +888,13 @@ const finalizarAccion = async () => {
             <input 
               type="file" 
               accept=".pdf" 
-              :disabled="readOnlyComputed" 
+              :disabled="!isInformacionGuardada || readOnlyComputed" 
               @change="e => onFileSelected(e, 'archivo4', 20)" 
-              class="text-xs w-full file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer disabled:opacity-50 transition-all"
+              class="text-xs w-full file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             />
 
             <!-- Barra de estado y botón Ver Archivo 4 -->
-            <div v-if="archivo4 || archivosExistentes.archivo4" class="pt-2 border-t border-emerald-200/60 dark:border-emerald-800/40 flex items-center justify-between gap-2 bg-white/80 dark:bg-slate-900/60 p-2 rounded-lg">
+            <div v-if="(archivo4 || archivosExistentes.archivo4) && isInformacionGuardada" class="pt-2 border-t border-emerald-200/60 dark:border-emerald-800/40 flex items-center justify-between gap-2 bg-white/80 dark:bg-slate-900/60 p-2 rounded-lg">
               <div class="flex items-center gap-1.5 text-xs text-emerald-900 dark:text-emerald-200 truncate font-mono">
                 <CheckCircle class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span class="truncate font-medium" :title="archivo4 ? archivo4.name : archivosExistentes.archivo4">
@@ -888,8 +914,11 @@ const finalizarAccion = async () => {
               </button>
             </div>
 
-            <p class="text-[11px] text-emerald-700/90 dark:text-emerald-300/80 leading-tight">
+            <p v-if="isInformacionGuardada" class="text-[11px] text-emerald-700/90 dark:text-emerald-300/80 leading-tight">
               Al adjuntar este formato se habilitará el botón para <strong>Finalizar la Acción</strong> y cerrar el expediente de forma definitiva.
+            </p>
+            <p v-else class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight flex items-center gap-1.5">
+              <span>Este apartado se activará cuando guardes la información general de la actividad y se asigne su folio institucional.</span>
             </p>
           </div>
         </div>
