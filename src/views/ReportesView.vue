@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch, defineAsyncComponent } from 'vue'
 import Swal from 'sweetalert2'
 import {
   FileSpreadsheet,
+  FileText,
   Loader2,
   Download,
   AlertCircle,
@@ -25,6 +26,8 @@ import { useAuthStore } from '../stores/authStore.js'
 import { useToast } from '../composables/useToast.js'
 import { useGsapAnimations } from '../composables/useGsapAnimations.js'
 
+const FormatosView = defineAsyncComponent(() => import('./admin/FormatosView.vue'))
+
 import AppCard from '../components/ui/AppCard.vue'
 import AppButton from '../components/ui/AppButton.vue'
 
@@ -33,44 +36,53 @@ const authStore = useAuthStore()
 const { animarVista } = useGsapAnimations()
 const vistaRef = ref(null)
 
+// ── Pestaña Activa del Módulo (Reportes vs Formatos) ─────────────────────────
+const moduloTab = ref('reportes')
+
 // ── Permiso del usuario en sesión ────────────────────────────────────────────
 const isAdmin = computed(() => Number(authStore.user?.permiso) >= 2)
 const userDistrito = computed(() => Number(authStore.user?.idsede || authStore.user?.id_distrito || 1))
 
-// ── Tipos Principales de Reporte ─────────────────────────────────────────────
+// ── Tipos Principales de Reporte (Diferenciados por Color y Vigencia) ─────────
 const TIPOS_REPORTES = [
   {
     id: 'acciones_educativas',
-    titulo: 'Acciones Educativas y Afirmativas',
-    subtitulo: 'Módulo 2027',
-    badge: 'Oficial 2027',
-    badgeClass: 'bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800',
-    descripcion: 'Reporte integral con matriz de población beneficiada (5 géneros × 6 edades), horarios y expediente digital.',
+    titulo: 'Acciones Educativas',
+    subtitulo: '2027 en adelante',
+    badge: '2027 en adelante',
+    badgeClass: 'bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 font-black',
+    descripcion: 'Reporte integral de Acciones Educativas. Matriz de población beneficiada (5 géneros × 6 edades), horarios y expediente digital.',
     icon: GraduationCap,
-    colorClass: 'border-purple-500/80 bg-purple-50/50 dark:bg-purple-950/20 text-[#6B2D8B] dark:text-purple-300',
-    activeClass: 'border-[#6B2D8B] bg-purple-50 dark:bg-purple-950/40 ring-2 ring-[#6B2D8B]'
+    colorClass: 'border-purple-500/80 bg-purple-500/10 text-[#6B2D8B] dark:text-purple-300',
+    activeClass: 'border-purple-600 bg-purple-50/70 dark:bg-purple-950/40 ring-2 ring-purple-600 shadow-purple-500/15 shadow-lg',
+    inactiveClass: 'border-purple-200/80 dark:border-purple-900/40 bg-white dark:bg-iecm-dark-header hover:border-purple-400',
+    footerTextClass: 'text-purple-700 dark:text-purple-300'
   },
   {
     id: 'encuestas',
     titulo: 'Encuestas de Satisfacción',
-    subtitulo: 'Vinculadas a Acciones',
-    badge: 'Módulo 2027',
-    badgeClass: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-    descripcion: 'Reporte de encuestas ligadas a cada acción afirmativa, con evaluación detallada de preguntas P3 a P8 y satisfacción.',
+    subtitulo: '2027 en adelante',
+    badge: '2027 en adelante',
+    badgeClass: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-black',
+    descripcion: 'Reporte de cuestionarios de satisfacción vinculados a cada acción educativa. Respuestas individuales por participante, escala Likert (P3 a P8) y perfil sociodemográfico.',
     icon: ClipboardCheck,
-    colorClass: 'border-emerald-500/80 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300',
-    activeClass: 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 ring-2 ring-emerald-600'
+    colorClass: 'border-emerald-500/80 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
+    activeClass: 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-600 shadow-emerald-500/15 shadow-lg',
+    inactiveClass: 'border-emerald-200/80 dark:border-emerald-900/40 bg-white dark:bg-iecm-dark-header hover:border-emerald-400',
+    footerTextClass: 'text-emerald-700 dark:text-emerald-300'
   },
   {
     id: 'historico',
-    titulo: 'Histórico de Talleres e Intervenciones',
-    subtitulo: 'Base Oficial 2024',
-    badge: 'sisecycc2024',
-    badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700',
-    descripcion: 'Estructura oficial de la base histórica con desglose de población femenina y masculina en 8 rangos de edad.',
+    titulo: 'Base Histórica (Talleres e Intervenciones)',
+    subtitulo: '2026 hacia atrás',
+    badge: '2026 hacia atrás',
+    badgeClass: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700 font-black',
+    descripcion: 'Acervo consolidado del sistema previo (ejercicios 2026 y anteriores). Desglose histórico de población femenina y masculina organizada en 8 rangos de edad.',
     icon: History,
-    colorClass: 'border-slate-500/80 bg-slate-50/50 dark:bg-slate-900/30 text-slate-700 dark:text-slate-300',
-    activeClass: 'border-slate-700 dark:border-slate-400 bg-slate-100 dark:bg-slate-800 ring-2 ring-slate-600'
+    colorClass: 'border-amber-500/80 bg-amber-500/10 text-amber-600 dark:text-amber-300',
+    activeClass: 'border-amber-600 bg-amber-50/70 dark:bg-amber-950/40 ring-2 ring-amber-600 shadow-amber-500/15 shadow-lg',
+    inactiveClass: 'border-amber-200/80 dark:border-amber-900/40 bg-white dark:bg-iecm-dark-header hover:border-amber-400',
+    footerTextClass: 'text-amber-700 dark:text-amber-300'
   }
 ]
 
@@ -161,8 +173,8 @@ const descargarExcel = async () => {
 
     const hoy = new Date().toISOString().split('T')[0]
     let nombreReporte = 'Reporte'
-    if (tipoSeleccionado.value === 'acciones_educativas') nombreReporte = 'Acciones_Educativas_2027'
-    if (tipoSeleccionado.value === 'encuestas') nombreReporte = 'Encuestas_Satisfaccion_2027'
+    if (tipoSeleccionado.value === 'acciones_educativas') nombreReporte = 'Acciones_Educativas'
+    if (tipoSeleccionado.value === 'encuestas') nombreReporte = 'Encuestas_Satisfaccion'
     if (tipoSeleccionado.value === 'historico') nombreReporte = 'Historico_Talleres_Intervenciones'
 
     a.download = `SISEC_${nombreReporte}_${hoy}.xlsx`
@@ -193,6 +205,55 @@ watch(tipoSeleccionado, () => {
   paginaActual.value = 1
 })
 
+const getEstadoRowClass = (idEstado) => {
+  switch (Number(idEstado)) {
+    case 3:
+      return 'border-l-4 border-l-emerald-500 bg-emerald-50/35 dark:bg-emerald-950/15 hover:bg-emerald-50/75 dark:hover:bg-emerald-950/30'
+    case 2:
+      return 'border-l-4 border-l-blue-500 bg-blue-50/35 dark:bg-blue-950/15 hover:bg-blue-50/75 dark:hover:bg-blue-950/30'
+    case 4:
+      return 'border-l-4 border-l-rose-500 bg-rose-50/35 dark:bg-rose-950/15 hover:bg-rose-50/75 dark:hover:bg-rose-950/30'
+    default: // 1: Sin Capturar
+      return 'border-l-4 border-l-amber-500 bg-amber-50/35 dark:bg-amber-950/15 hover:bg-amber-50/75 dark:hover:bg-amber-950/30'
+  }
+}
+
+const getEstadoBadgeClass = (idEstado) => {
+  switch (Number(idEstado)) {
+    case 3:
+      return 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-700'
+    case 2:
+      return 'bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-700'
+    case 4:
+      return 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-700'
+    default: // 1: Sin Capturar
+      return 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-700'
+  }
+}
+
+const getClaveStyle = (colorHex) => {
+  const clean = String(colorHex || '#6B2D8B').replace('#', '').trim()
+  const hex = /^[0-9A-Fa-f]{6}$/.test(clean) ? clean : '6B2D8B'
+  const r = parseInt(hex.substr(0, 2), 16)
+  const g = parseInt(hex.substr(2, 2), 16)
+  const b = parseInt(hex.substr(4, 2), 16)
+  const yiq = (r * 299 + g * 587 + b * 114) / 1000
+  return {
+    backgroundColor: `#${hex}`,
+    color: yiq >= 135 ? '#0f172a' : '#ffffff'
+  }
+}
+
+const getGeneroClass = (genero) => {
+  const g = String(genero || '').toLowerCase()
+  if (g.includes('mujer')) return 'bg-pink-50/90 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 font-bold border-x border-pink-200/60 dark:border-pink-900/40'
+  if (g.includes('hombre')) return 'bg-blue-50/90 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold border-x border-blue-200/60 dark:border-blue-900/40'
+  if (g.includes('binari') || g.includes('persona')) return 'bg-purple-50/90 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-bold border-x border-purple-200/60 dark:border-purple-900/40'
+  if (g.includes('otro')) return 'bg-amber-50/90 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold border-x border-amber-200/60 dark:border-amber-900/40'
+  if (g.includes('decirlo') || g.includes('pnd')) return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-x border-slate-300 dark:border-slate-700'
+  return 'text-slate-600 dark:text-slate-300'
+}
+
 onMounted(() => {
   animarVista(vistaRef.value)
   // Consulta automática inicial
@@ -202,64 +263,104 @@ onMounted(() => {
 
 <template>
   <div ref="vistaRef" class="space-y-6">
-    <!-- Header Institucional -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-950/60 text-[#6B2D8B] dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60">
-            <FileSpreadsheet class="w-3.5 h-3.5" />
-            Módulo de Reportería Institucional
+    <!-- Navegación Superior de Pestañas: Reportes Estadísticos vs Formatos Normativos -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-white/10">
+      <div class="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-white/10">
+        <button
+          type="button"
+          @click="moduloTab = 'reportes'"
+          class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer"
+          :class="moduloTab === 'reportes'
+            ? 'bg-[#6B2D8B] text-white shadow-md shadow-purple-900/25'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+        >
+          <FileSpreadsheet class="w-4 h-4" />
+          <span>Reportes y Estadísticas</span>
+        </button>
+
+        <button
+          type="button"
+          @click="moduloTab = 'formatos'"
+          class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer"
+          :class="moduloTab === 'formatos'
+            ? 'bg-[#6B2D8B] text-white shadow-md shadow-purple-900/25'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+        >
+          <FileText class="w-4 h-4" />
+          <span>Formatos y Documentos Oficiales</span>
+          <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/20">
+            Descargas
           </span>
-        </div>
-        <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-          Reportes y Estadísticas Oficiales
-        </h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">
-          Consulta y descarga los reportes integrales de Acciones Educativas 2027, Encuestas de Satisfacción y Base Histórica.
-        </p>
+        </button>
       </div>
+
+      <span v-if="moduloTab === 'formatos'" class="text-xs text-slate-500 dark:text-slate-400 font-medium hidden md:inline-flex items-center gap-1.5">
+        <CheckCircle2 class="w-3.5 h-3.5 text-emerald-500" />
+        Acceso distrital a documentos normativos oficiales
+      </span>
     </div>
 
-    <!-- 1. SELECTOR DE TIPO DE REPORTE (3 CARDS) -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div
-        v-for="rep in TIPOS_REPORTES"
-        :key="rep.id"
-        @click="tipoSeleccionado = rep.id"
-        class="relative p-5 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md flex flex-col justify-between group"
-        :class="tipoSeleccionado === rep.id ? rep.activeClass : 'bg-white dark:bg-iecm-dark-header border-slate-200 dark:border-white/10 hover:border-slate-300'"
-      >
+    <!-- Pestaña 1: Reportes y Estadísticas -->
+    <div v-if="moduloTab === 'reportes'" class="space-y-6">
+      <!-- Header Institucional -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border" :class="rep.badgeClass">
-              {{ rep.badge }}
+          <div class="flex items-center gap-2 mb-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-950/60 text-[#6B2D8B] dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60">
+              <FileSpreadsheet class="w-3.5 h-3.5" />
+              Módulo de Reportería Institucional
             </span>
-            <div
-              class="w-8 h-8 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110"
-              :class="rep.colorClass"
-            >
-              <component :is="rep.icon" class="w-4 h-4" />
-            </div>
           </div>
-          <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100 mb-1">
-            {{ rep.titulo }}
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
-            {{ rep.descripcion }}
+          <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            Reportes y Estadísticas Oficiales
+          </h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Consulta y descarga los reportes integrales de Acciones Educativas, Encuestas de Satisfacción y Base Histórica.
           </p>
         </div>
+      </div>
 
-        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs font-bold">
-          <span :class="tipoSeleccionado === rep.id ? 'text-[#6B2D8B] dark:text-purple-300' : 'text-slate-400'">
-            {{ tipoSeleccionado === rep.id ? '● Reporte Activo' : 'Seleccionar reporte' }}
-          </span>
-          <CheckCircle2
-            v-if="tipoSeleccionado === rep.id"
-            class="w-4 h-4 text-[#6B2D8B] dark:text-purple-300"
-          />
+      <!-- 1. SELECTOR DE TIPO DE REPORTE (3 CARDS DIFERENCIADOS POR COLOR) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          v-for="rep in TIPOS_REPORTES"
+          :key="rep.id"
+          @click="tipoSeleccionado = rep.id"
+          class="relative p-5 rounded-2xl border transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md flex flex-col justify-between group"
+          :class="tipoSeleccionado === rep.id ? rep.activeClass : rep.inactiveClass"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border shadow-2xs" :class="rep.badgeClass">
+                {{ rep.badge }}
+              </span>
+              <div
+                class="w-8 h-8 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110"
+                :class="rep.colorClass"
+              >
+                <component :is="rep.icon" class="w-4 h-4" />
+              </div>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-800 dark:text-slate-100 mb-1">
+              {{ rep.titulo }}
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed">
+              {{ rep.descripcion }}
+            </p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-xs font-bold">
+            <span :class="tipoSeleccionado === rep.id ? rep.footerTextClass : 'text-slate-400'">
+              {{ tipoSeleccionado === rep.id ? '● Reporte Activo' : 'Seleccionar reporte' }}
+            </span>
+            <CheckCircle2
+              v-if="tipoSeleccionado === rep.id"
+              class="w-4 h-4"
+              :class="rep.footerTextClass"
+            />
+          </div>
         </div>
       </div>
-    </div>
 
     <!-- 2. BARRA DE FILTROS Y ACCIONES -->
     <AppCard class="border-slate-200/80 dark:border-white/10 shadow-xs">
@@ -448,13 +549,41 @@ onMounted(() => {
 
       <!-- Tabla de Datos -->
       <div v-else class="overflow-x-auto">
+        <!-- Leyenda de Colores por Estado (Únicamente para Reporte de Acciones Educativas) -->
+        <div
+          v-if="tipoSeleccionado === 'acciones_educativas'"
+          class="px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-200/80 dark:border-white/10 flex flex-wrap items-center justify-between gap-3 text-[11px]"
+        >
+          <span class="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            Desglose por Estado ({{ resumen.totalAcciones || 0 }} registros):
+          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              Sin Capturar: {{ resumen.totalSinCapturar || 0 }}
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-700">
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+              Capturadas: {{ resumen.totalCapturadas || 0 }}
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Finalizadas: {{ resumen.totalFinalizadas || 0 }}
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              Canceladas: {{ resumen.totalCanceladas || 0 }}
+            </span>
+          </div>
+        </div>
+
         <!-- ── TABLA 1: ACCIONES EDUCATIVAS ─────────────────────────────── -->
-        <table v-if="tipoSeleccionado === 'acciones_educativas'" class="w-full text-xs text-left border-collapse min-w-[1300px]">
+        <table v-if="tipoSeleccionado === 'acciones_educativas'" class="w-full text-xs text-left border-collapse min-w-[3900px]">
           <thead>
-            <!-- Fila Superior de Categorías con Colores Temáticos -->
+            <!-- Fila Superior de Categorías con Colores Temáticos (5 géneros completos × 6 edades + total cada uno) -->
             <tr class="text-[10px] uppercase font-black tracking-wider text-white">
-              <th colspan="7" class="p-2.5 text-center bg-[#6B2D8B] border-r border-purple-800/60">
-                1. Datos Generales de la Acción
+              <th colspan="25" class="p-2.5 text-center bg-[#6B2D8B] border-r border-purple-800/60">
+                1. Datos Generales de la Acción Educativa (Programación y Seguimiento)
               </th>
               <th colspan="7" class="p-2.5 text-center bg-pink-600 border-r border-pink-700/60">
                 2. Población Beneficiada - Mujeres
@@ -462,48 +591,91 @@ onMounted(() => {
               <th colspan="7" class="p-2.5 text-center bg-blue-600 border-r border-blue-700/60">
                 3. Población Beneficiada - Hombres
               </th>
-              <th colspan="4" class="p-2.5 text-center bg-purple-700 border-r border-purple-800/60">
-                4. Otras Identidades
+              <th colspan="7" class="p-2.5 text-center bg-purple-700 border-r border-purple-800/60">
+                4. Persona No Binaria
+              </th>
+              <th colspan="7" class="p-2.5 text-center bg-amber-600 border-r border-amber-700/60">
+                5. Otro
+              </th>
+              <th colspan="7" class="p-2.5 text-center bg-slate-600 border-r border-slate-700/60">
+                6. Prefiero No Decirlo
               </th>
               <th class="p-2.5 text-center bg-emerald-600 border-r border-emerald-700/60">
                 Total
               </th>
               <th colspan="3" class="p-2.5 text-center bg-slate-700">
-                5. Expediente Digital
+                7. Expediente Digital
               </th>
             </tr>
             <!-- Fila Inferior de Columnas -->
             <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold border-b border-slate-200 dark:border-white/10">
-              <th class="p-2.5 pl-3">#</th>
-              <th class="p-2.5">Folio Oficial</th>
-              <th class="p-2.5">Distrito</th>
-              <th class="p-2.5 min-w-[200px]">Acción Educativa</th>
-              <th class="p-2.5">Modalidad</th>
-              <th class="p-2.5">Fecha / Horas</th>
-              <th class="p-2.5">Estado</th>
+              <th class="p-2.5 pl-3 whitespace-nowrap">#</th>
+              <th class="p-2.5 whitespace-nowrap">Folio Oficial</th>
+              <th class="p-2.5 text-center whitespace-nowrap">id_accion_educativa</th>
+              <th class="p-2.5 whitespace-nowrap">Distrito</th>
+              <th class="p-2.5 text-center whitespace-nowrap">Convenio</th>
+              <th class="p-2.5 text-center whitespace-nowrap">Clave</th>
+              <th class="p-2.5 min-w-[220px]">Acción Educativa</th>
+              <th class="p-2.5 min-w-[140px]">Vertiente</th>
+              <th class="p-2.5 min-w-[160px]">Tipo de Institución</th>
+              <th class="p-2.5 min-w-[190px]">Institución / Espacio</th>
+              <th class="p-2.5 min-w-[170px]">Calle y Número</th>
+              <th class="p-2.5 min-w-[130px]">Colonia</th>
+              <th class="p-2.5 min-w-[140px]">Demarcación (Alcaldía)</th>
+              <th class="p-2.5 text-center whitespace-nowrap">C.P.</th>
+              <th class="p-2.5 min-w-[160px]">Grupo / Población Atendida</th>
+              <th class="p-2.5 min-w-[150px]">Contacto Enlace</th>
+              <th class="p-2.5 whitespace-nowrap">Teléfono Contacto</th>
+              <th class="p-2.5 text-center whitespace-nowrap">Aforo Est.</th>
+              <th class="p-2.5 min-w-[180px]">Personal Comisionado</th>
+              <th class="p-2.5 whitespace-nowrap">Modalidad</th>
+              <th class="p-2.5 whitespace-nowrap">Fecha Prog.</th>
+              <th class="p-2.5 whitespace-nowrap">Fecha Real.</th>
+              <th class="p-2.5 whitespace-nowrap">Hora Prog.</th>
+              <th class="p-2.5 whitespace-nowrap">Duración Real</th>
+              <th class="p-2.5 whitespace-nowrap">Estado</th>
               <!-- Mujeres -->
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300">0-12</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300">13-17</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300">18-29</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300">30-44</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300">45-59</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300">60+</th>
-              <th class="p-2 text-center font-black bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300">Tot M</th>
+              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">0-5</th>
+              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">6-11</th>
+              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">12-17</th>
+              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">18-29</th>
+              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">30-59</th>
+              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">60+</th>
+              <th class="p-2 text-center font-black bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 whitespace-nowrap">Tot M</th>
               <!-- Hombres -->
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300">0-12</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300">13-17</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300">18-29</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300">30-44</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300">45-59</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300">60+</th>
-              <th class="p-2 text-center font-black bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">Tot H</th>
-              <!-- Otras -->
-              <th class="p-2 text-center">No Bin.</th>
-              <th class="p-2 text-center">Otro</th>
-              <th class="p-2 text-center">PND</th>
-              <th class="p-2 text-center font-black bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300">Tot O</th>
+              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">0-5</th>
+              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">6-11</th>
+              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">12-17</th>
+              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">18-29</th>
+              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">30-59</th>
+              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">60+</th>
+              <th class="p-2 text-center font-black bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 whitespace-nowrap">Tot H</th>
+              <!-- Persona No Binaria -->
+              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">0-5</th>
+              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">6-11</th>
+              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">12-17</th>
+              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">18-29</th>
+              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">30-59</th>
+              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">60+</th>
+              <th class="p-2 text-center font-black bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 whitespace-nowrap">Tot NB</th>
+              <!-- Otro -->
+              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">0-5</th>
+              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">6-11</th>
+              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">12-17</th>
+              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">18-29</th>
+              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">30-59</th>
+              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">60+</th>
+              <th class="p-2 text-center font-black bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 whitespace-nowrap">Tot Otro</th>
+              <!-- Prefiero No Decirlo -->
+              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">0-5</th>
+              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">6-11</th>
+              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">12-17</th>
+              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">18-29</th>
+              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">30-59</th>
+              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">60+</th>
+              <th class="p-2 text-center font-black bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 whitespace-nowrap">Tot PND</th>
               <!-- Total -->
-              <th class="p-2 text-center font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200">Total</th>
+              <th class="p-2 text-center font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 whitespace-nowrap">Total</th>
               <!-- Evidencias -->
               <th class="p-2 text-center">Reg.</th>
               <th class="p-2 text-center">Foto</th>
@@ -514,33 +686,87 @@ onMounted(() => {
             <tr
               v-for="r in registrosPaginados"
               :key="r.id_acciones_educativas"
-              class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+              class="transition-colors"
+              :class="getEstadoRowClass(r.id_estado)"
             >
               <td class="p-2.5 pl-3 font-mono text-slate-400">{{ r.num }}</td>
-              <td class="p-2.5 font-mono font-bold text-[#6B2D8B] dark:text-purple-300">{{ r.folio_accion_educativa }}</td>
-              <td class="p-2.5 font-bold text-slate-700 dark:text-slate-300">DD{{ String(r.id_distrito).padStart(2, '0') }}</td>
-              <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ r.nombre_accion }}</td>
-              <td class="p-2.5">
+              <td class="p-2.5 font-mono whitespace-nowrap">
+                <span
+                  v-if="r.folio_accion_educativa && r.folio_accion_educativa !== 'Sin folio'"
+                  class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700"
+                >
+                  {{ r.folio_accion_educativa }}
+                </span>
+                <span
+                  v-else
+                  class="inline-block px-2 py-0.5 rounded text-[11px] font-bold italic bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700"
+                >
+                  Sin folio
+                </span>
+              </td>
+              <td class="p-2.5 text-center font-mono font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.id_acciones_educativas }}</td>
+              <td class="p-2.5 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">DD{{ String(r.id_distrito).padStart(2, '0') }}</td>
+              <td class="p-2.5 text-center">
                 <span
                   class="px-2 py-0.5 rounded text-[10px] font-bold"
-                  :class="r.modalidad === 1 ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'"
+                  :class="r.con_convenio_texto === 'SI'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                    : 'bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'"
+                >
+                  {{ r.con_convenio_texto || 'NO' }}
+                </span>
+              </td>
+              <td class="p-2.5 text-center whitespace-nowrap">
+                <span
+                  class="inline-block px-2 py-0.5 rounded font-mono text-[11px] font-extrabold shadow-2xs"
+                  :style="getClaveStyle(r.color_accion)"
+                >
+                  {{ r.clave_accion || '—' }}
+                </span>
+              </td>
+              <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ r.nombre_accion }}</td>
+              <td class="p-2.5 text-slate-600 dark:text-slate-300">{{ r.vertiente || '—' }}</td>
+              <td class="p-2.5 text-slate-600 dark:text-slate-300">{{ r.tipo_institucion || '—' }}</td>
+              <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ r.nombre_institucion || '—' }}</td>
+              <td class="p-2.5 text-slate-600 dark:text-slate-300">{{ r.calle_numero || '—' }}</td>
+              <td class="p-2.5 text-slate-600 dark:text-slate-300">{{ r.colonia || '—' }}</td>
+              <td class="p-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.demarcacion || '—' }}</td>
+              <td class="p-2.5 text-center font-mono text-slate-600 dark:text-slate-300">{{ r.cp || '—' }}</td>
+              <td class="p-2.5">
+                <span v-if="r.grupo_poblacion_atendida" class="text-slate-700 dark:text-slate-200">{{ r.grupo_poblacion_atendida }}</span>
+                <span v-else class="italic text-slate-400 dark:text-slate-500">No aplica</span>
+              </td>
+              <td class="p-2.5 text-slate-700 dark:text-slate-300">{{ r.nombre_contacto || '—' }}</td>
+              <td class="p-2.5 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.telefono_contacto || '—' }}</td>
+              <td class="p-2.5 text-center font-mono font-bold text-slate-700 dark:text-slate-200">{{ r.num_personas_atender ?? 0 }}</td>
+              <td class="p-2.5 text-slate-700 dark:text-slate-300">{{ r.nombre_cargo_persona_atendera || '—' }}</td>
+              <td class="p-2.5 whitespace-nowrap">
+                <span
+                  class="px-2 py-0.5 rounded text-[10px] font-bold"
+                  :class="r.modalidad === -1
+                    ? 'bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                    : r.modalidad === 1
+                      ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'"
                 >
                   {{ r.modalidad_texto }}
                 </span>
               </td>
-              <td class="p-2.5 text-slate-500 font-mono text-[11px]">
-                {{ r.fecha_realizacion }}<br>
-                <small class="text-slate-400 font-sans">Prog: {{ r.hora_programada }} | Real: {{ r.duracion_real }}</small>
-              </td>
+              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.fecha_programada || '—' }}</td>
+              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.fecha_realizacion || '—' }}</td>
+              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.hora_programada || '—' }}</td>
+              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.duracion_real || '—' }}</td>
               <td class="p-2.5">
                 <span
-                  class="px-2 py-0.5 rounded text-[10px] font-bold"
-                  :class="{
-                    'bg-emerald-50 text-emerald-700 border border-emerald-200': r.id_estado === 3,
-                    'bg-blue-50 text-blue-700 border border-blue-200': r.id_estado === 2,
-                    'bg-amber-50 text-amber-700 border border-amber-200': r.id_estado === 1
-                  }"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
+                  :class="getEstadoBadgeClass(r.id_estado)"
                 >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="{
+                    'bg-amber-500': Number(r.id_estado) === 1,
+                    'bg-blue-500': Number(r.id_estado) === 2,
+                    'bg-emerald-500': Number(r.id_estado) === 3,
+                    'bg-rose-500': Number(r.id_estado) === 4
+                  }"></span>
                   {{ r.estado_texto }}
                 </span>
               </td>
@@ -560,11 +786,30 @@ onMounted(() => {
               <td class="p-2 text-center text-blue-600 font-medium">{{ r.h_5 }}</td>
               <td class="p-2 text-center text-blue-600 font-medium">{{ r.h_6 }}</td>
               <td class="p-2 text-center font-bold bg-blue-50/70 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300">{{ r.total_hombres }}</td>
-              <!-- Otras -->
-              <td class="p-2 text-center text-purple-600">{{ r.total_no_binario }}</td>
-              <td class="p-2 text-center text-purple-600">{{ r.total_otro }}</td>
-              <td class="p-2 text-center text-purple-600">{{ r.total_pnd }}</td>
-              <td class="p-2 text-center font-bold bg-purple-50/70 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300">{{ r.total_otras }}</td>
+              <!-- Persona No Binaria -->
+              <td class="p-2 text-center text-purple-600 font-medium">{{ r.nb_1 }}</td>
+              <td class="p-2 text-center text-purple-600 font-medium">{{ r.nb_2 }}</td>
+              <td class="p-2 text-center text-purple-600 font-medium">{{ r.nb_3 }}</td>
+              <td class="p-2 text-center text-purple-600 font-medium">{{ r.nb_4 }}</td>
+              <td class="p-2 text-center text-purple-600 font-medium">{{ r.nb_5 }}</td>
+              <td class="p-2 text-center text-purple-600 font-medium">{{ r.nb_6 }}</td>
+              <td class="p-2 text-center font-bold bg-purple-50/70 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300">{{ r.total_no_binario }}</td>
+              <!-- Otro -->
+              <td class="p-2 text-center text-amber-600 font-medium">{{ r.o_1 }}</td>
+              <td class="p-2 text-center text-amber-600 font-medium">{{ r.o_2 }}</td>
+              <td class="p-2 text-center text-amber-600 font-medium">{{ r.o_3 }}</td>
+              <td class="p-2 text-center text-amber-600 font-medium">{{ r.o_4 }}</td>
+              <td class="p-2 text-center text-amber-600 font-medium">{{ r.o_5 }}</td>
+              <td class="p-2 text-center text-amber-600 font-medium">{{ r.o_6 }}</td>
+              <td class="p-2 text-center font-bold bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300">{{ r.total_otro }}</td>
+              <!-- Prefiero No Decirlo -->
+              <td class="p-2 text-center text-slate-600 dark:text-slate-300 font-medium">{{ r.pnd_1 }}</td>
+              <td class="p-2 text-center text-slate-600 dark:text-slate-300 font-medium">{{ r.pnd_2 }}</td>
+              <td class="p-2 text-center text-slate-600 dark:text-slate-300 font-medium">{{ r.pnd_3 }}</td>
+              <td class="p-2 text-center text-slate-600 dark:text-slate-300 font-medium">{{ r.pnd_4 }}</td>
+              <td class="p-2 text-center text-slate-600 dark:text-slate-300 font-medium">{{ r.pnd_5 }}</td>
+              <td class="p-2 text-center text-slate-600 dark:text-slate-300 font-medium">{{ r.pnd_6 }}</td>
+              <td class="p-2 text-center font-bold bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200">{{ r.total_pnd }}</td>
               <!-- Total -->
               <td class="p-2 text-center font-black bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">{{ r.total_general }}</td>
               <!-- Evidencias -->
@@ -627,8 +872,8 @@ onMounted(() => {
               <td class="p-2.5 text-slate-500 font-mono">{{ r.fecha_accion }}</td>
               <td class="p-2.5 font-mono font-bold text-blue-600 dark:text-blue-400">{{ r.folio_encuesta }}</td>
               <td class="p-2 text-center font-mono text-slate-400">{{ r.consecutivo_encuesta }}</td>
-              <td class="p-2 text-center font-medium">{{ r.edad }}</td>
-              <td class="p-2.5 font-medium">{{ r.genero }}</td>
+              <td class="p-2 text-center font-bold bg-slate-50/70 dark:bg-slate-800/40 text-slate-800 dark:text-slate-200 border-x border-slate-200/60 dark:border-white/5">{{ r.edad }}</td>
+              <td class="p-2.5 text-center font-bold" :class="getGeneroClass(r.genero)">{{ r.genero }}</td>
               <td class="p-2.5 text-slate-500 font-mono">{{ r.fecha_registro }}</td>
               <td class="p-2 text-center font-medium text-slate-700 dark:text-slate-300">{{ r.p3 }}</td>
               <td class="p-2 text-center font-medium text-slate-700 dark:text-slate-300">{{ r.p4 }}</td>
@@ -787,5 +1032,11 @@ onMounted(() => {
         </div>
       </div>
     </AppCard>
+    </div>
+
+    <!-- Pestaña 2: Formatos Oficiales Normativos -->
+    <div v-else-if="moduloTab === 'formatos'" class="space-y-6">
+      <FormatosView />
+    </div>
   </div>
 </template>
