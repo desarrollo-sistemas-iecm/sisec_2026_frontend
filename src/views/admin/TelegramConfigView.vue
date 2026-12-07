@@ -308,7 +308,7 @@ onMounted(() => {
           </div>
           <pre class="text-[11px] font-mono leading-relaxed bg-black/40 p-3 rounded-lg border border-white/5 text-slate-300 whitespace-pre-wrap select-all">
 🧪 [DEVELOPMENT]
- SICECyCC 2027
+ SICECyCC
 🕐 Fecha y Hora: 25/11/2026 09:00:00
 🏷️ Corte: 🌅 Turno Matutino (09:00 hrs)
 
