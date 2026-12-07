@@ -11,7 +11,7 @@ import NotificacionesView from '../views/NotificacionesView.vue'
 
 const routes = [
   { path: '/login', name: 'login', component: LoginView, meta: { requiresAuth: false } },
-  { path: '/', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true, roles: [2, 3] } },
+  { path: '/', name: 'dashboard', component: DashboardView, meta: { requiresAuth: true, roles: [1, 2, 3] } },
   { path: '/programacion', name: 'programacion', component: ProgramacionView, meta: { requiresAuth: true, roles: [1, 2, 3] } },
   { path: '/captura', name: 'captura', component: CapturaView, meta: { requiresAuth: true, roles: [1, 2, 3] } },
   { path: '/encuesta', name: 'encuesta', component: EncuestaView, meta: { requiresAuth: true, roles: [1, 2, 3] } },
