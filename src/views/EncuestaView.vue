@@ -57,6 +57,16 @@ const getLikertBadge = (val) => {
   }
 }
 
+const getGeneroClass = (genero) => {
+  const g = String(genero || '').toLowerCase()
+  if (g.includes('mujer')) return 'bg-pink-50/90 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 font-bold border-x border-pink-200/60 dark:border-pink-900/40'
+  if (g.includes('hombre')) return 'bg-blue-50/90 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold border-x border-blue-200/60 dark:border-blue-900/40'
+  if (g.includes('binari') || g.includes('persona')) return 'bg-purple-50/90 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-bold border-x border-purple-200/60 dark:border-purple-900/40'
+  if (g.includes('otro')) return 'bg-amber-50/90 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold border-x border-amber-200/60 dark:border-amber-900/40'
+  if (g.includes('decirlo') || g.includes('pnd')) return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-x border-slate-300 dark:border-slate-700'
+  return 'text-slate-600 dark:text-slate-300'
+}
+
 // Cargar listado de acciones que tienen o pueden tener encuestas (ÚNICAMENTE CON FOLIO)
 const loadAcciones = async () => {
   loading.value = true
@@ -170,7 +180,7 @@ watch(selectedDistrito, () => {
               <div class="p-2 bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 rounded-xl border border-emerald-200/60 dark:border-emerald-800/50 shadow-2xs">
                 <ClipboardList class="w-6 h-6" />
               </div>
-              <span>Módulo de Encuestas de Satisfacción 2027</span>
+              <span>Módulo de Encuestas de Satisfacción</span>
             </h2>
             <span v-if="isPrivileged" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
               Visión Global (33 Direcciones Distritales)
@@ -427,12 +437,12 @@ watch(selectedDistrito, () => {
                             </td>
 
                             <!-- Edad -->
-                            <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-200">
+                            <td class="px-4 py-3 font-bold bg-slate-50/70 dark:bg-slate-800/40 text-slate-800 dark:text-slate-200 border-x border-slate-200/60 dark:border-white/5">
                               {{ encuesta.p1_edad_persona_asistente }} años
                             </td>
 
-                            <!-- Género -->
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+                            <!-- Género pintando toda su celda -->
+                            <td class="px-4 py-3 font-bold" :class="getGeneroClass(encuesta.genero)">
                               {{ encuesta.genero || 'No especificado' }}
                             </td>
 

@@ -79,7 +79,10 @@ const folioEncuestaVisual = computed(() => {
     const ddMatch = base.match(/DD\d{2}/i)
     const distPart = ddMatch ? ddMatch[0].toUpperCase() : `DD${String(props.actividad?.idsede || 1).padStart(2, '0')}`
     const actId = String(props.actividad?.id_acciones_educativas || 1).padStart(4, '0')
-    base = `AE-${distPart}-2027-F${actId}`
+    const yearPart = props.actividad?.fecha_programada 
+      ? new Date(props.actividad.fecha_programada).getFullYear() 
+      : new Date().getFullYear()
+    base = `AE-${distPart}-${yearPart}-F${actId}`
   }
 
   // Reemplazar prefijo AE por EN
