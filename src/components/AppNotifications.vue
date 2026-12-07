@@ -107,6 +107,7 @@ onMounted(() => {
     socketInstance = getSocket()
     if (socketInstance) {
       socketInstance.on('notificacion:nueva', () => fetchNotificaciones())
+      socketInstance.on('notificacion:recordatorio_meta', () => fetchNotificaciones())
       socketInstance.on('fechas:actualizadas', () => fetchNotificaciones())
     }
   } catch (err) {
@@ -121,6 +122,7 @@ onUnmounted(() => {
 
   if (socketInstance) {
     socketInstance.off('notificacion:nueva')
+    socketInstance.off('notificacion:recordatorio_meta')
     socketInstance.off('fechas:actualizadas')
   }
 })

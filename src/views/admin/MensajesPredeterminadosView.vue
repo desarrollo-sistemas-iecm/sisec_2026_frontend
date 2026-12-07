@@ -3,7 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import {
   MessageSquare, Plus, Search, CheckCircle, ShieldCheck,
   Send, Users, ArrowRightLeft, Sparkles, Filter, AlertCircle,
-  RefreshCw, CheckCircle2, MessageCircle, FileText, CornerDownRight
+  RefreshCw, CheckCircle2, MessageCircle, FileText, CornerDownRight,
+  Pencil, Power, Trash2
 } from '@lucide/vue'
 import api from '../../services/api.js'
 import Swal from 'sweetalert2'
@@ -21,9 +22,11 @@ const loading = ref(true)
 const search = ref('')
 const selectedFlujo = ref('')
 
-// Modal Crear
+// Modal Crear / Editar
 const modalCrearOpen = ref(false)
+const editingId = ref(null)
 const saving = ref(false)
+const togglingId = ref(null)
 const form = ref({
   codigo: '',
   titulo: '',
@@ -37,7 +40,7 @@ const form = ref({
 const loadMensajes = async () => {
   loading.value = true
   try {
-    const params = {}
+    const params = { incluir_inactivos: 1 }
     if (selectedFlujo.value) {
       params.tipo_flujo = selectedFlujo.value
     }
@@ -115,6 +118,7 @@ const getFlujoBadge = (flujo) => {
 }
 
 const abrirModalCrear = () => {
+  editingId.value = null
   form.value = {
     codigo: '',
     titulo: '',
@@ -123,6 +127,20 @@ const abrirModalCrear = () => {
     categoria: 'Aviso',
     requiere_id_accion: true,
     permite_comentario_adicional: true
+  }
+  modalCrearOpen.value = true
+}
+
+const abrirModalEditar = (row) => {
+  editingId.value = row.id_mensaje_predeterminado
+  form.value = {
+    codigo: row.codigo || '',
+    titulo: row.titulo || '',
+    cuerpo_mensaje: row.cuerpo_mensaje || '',
+    tipo_flujo: row.tipo_flujo || 'DISTRITO_A_ADMIN',
+    categoria: row.categoria || 'General',
+    requiere_id_accion: Boolean(row.requiere_id_accion),
+    permite_comentario_adicional: Boolean(row.permite_comentario_adicional)
   }
   modalCrearOpen.value = true
 }
@@ -139,24 +157,101 @@ const guardarMensaje = async () => {
       ...form.value,
       codigo: form.value.codigo.trim().toUpperCase().replace(/\s+/g, '_')
     }
-    const { data } = await api.post('/notificaciones-2027/mensajes-predeterminados', payload)
+    const isEdit = Boolean(editingId.value)
+    const { data } = isEdit
+      ? await api.put(`/notificaciones-2027/mensajes-predeterminados/${editingId.value}`, payload)
+      : await api.post('/notificaciones-2027/mensajes-predeterminados', payload)
+
     if (data.success) {
       await Swal.fire({
         icon: 'success',
-        title: '¡Plantilla Registrada!',
-        text: `El mensaje predeterminado [${payload.codigo}] se integró exitosamente al catálogo.`,
+        title: isEdit ? 'Plantilla Actualizada' : 'Plantilla Registrada',
+        text: isEdit
+          ? `El mensaje predeterminado [${payload.codigo}] fue actualizado correctamente.`
+          : `El mensaje predeterminado [${payload.codigo}] se integró exitosamente al catálogo.`,
         confirmButtonColor: '#6B2D8B',
         background: '#1e1b4b',
         color: '#ffffff',
         customClass: { popup: 'rounded-2xl', confirmButton: 'rounded-xl font-bold px-6 py-2.5' }
       })
       modalCrearOpen.value = false
+      editingId.value = null
       await loadMensajes()
     }
   } catch (error) {
     toast.error(error?.response?.data?.message || 'Error al guardar el mensaje predeterminado.')
   } finally {
     saving.value = false
+  }
+}
+
+const toggleEstadoMensaje = async (row) => {
+  const activoActual = Number(row.status) === 1 || row.status === true
+  const nuevoStatus = activoActual ? 0 : 1
+  const accionTexto = nuevoStatus === 1 ? 'activar' : 'desactivar'
+
+  const confirm = await Swal.fire({
+    icon: 'question',
+    title: nuevoStatus === 1 ? 'Activar plantilla' : 'Desactivar plantilla',
+    text: nuevoStatus === 1
+      ? `La plantilla [${row.codigo}] volverá a estar disponible para envíos.`
+      : `La plantilla [${row.codigo}] dejará de mostrarse a los usuarios hasta volver a activarla.`,
+    showCancelButton: true,
+    confirmButtonText: nuevoStatus === 1 ? 'Sí, activar' : 'Sí, desactivar',
+    cancelButtonText: 'Cancelar',
+    confirmButtonColor: nuevoStatus === 1 ? '#059669' : '#D97706',
+    cancelButtonColor: '#475569',
+    background: '#1e1b4b',
+    color: '#ffffff',
+    customClass: { popup: 'rounded-2xl', confirmButton: 'rounded-xl font-bold', cancelButton: 'rounded-xl font-bold' }
+  })
+
+  if (!confirm.isConfirmed) return
+
+  togglingId.value = row.id_mensaje_predeterminado
+  try {
+    const { data } = await api.patch(`/notificaciones-2027/mensajes-predeterminados/${row.id_mensaje_predeterminado}/status`, {
+      status: nuevoStatus
+    })
+    if (data.success) {
+      toast.success(data.message || `Plantilla ${accionTexto}da correctamente.`)
+      await loadMensajes()
+    }
+  } catch (error) {
+    toast.error(error?.response?.data?.message || `No se pudo ${accionTexto} la plantilla.`)
+  } finally {
+    togglingId.value = null
+  }
+}
+
+const eliminarMensaje = async (row) => {
+  const confirm = await Swal.fire({
+    icon: 'warning',
+    title: 'Eliminar plantilla permanentemente',
+    html: `¿Seguro que deseas eliminar el mensaje <b>${row.codigo}</b>?<br><span style="font-size:12px;color:#cbd5e1;">Esta acción elimina la plantilla del catálogo. Las notificaciones ya enviadas conservarán su historial.</span>`,
+    showCancelButton: true,
+    confirmButtonText: 'Sí, eliminar',
+    cancelButtonText: 'Cancelar',
+    confirmButtonColor: '#DC2626',
+    cancelButtonColor: '#475569',
+    background: '#1e1b4b',
+    color: '#ffffff',
+    customClass: { popup: 'rounded-2xl', confirmButton: 'rounded-xl font-bold', cancelButton: 'rounded-xl font-bold' }
+  })
+
+  if (!confirm.isConfirmed) return
+
+  togglingId.value = row.id_mensaje_predeterminado
+  try {
+    const { data } = await api.delete(`/notificaciones-2027/mensajes-predeterminados/${row.id_mensaje_predeterminado}`)
+    if (data.success) {
+      toast.success(data.message || 'Plantilla eliminada correctamente.')
+      await loadMensajes()
+    }
+  } catch (error) {
+    toast.error(error?.response?.data?.message || 'Error al eliminar el mensaje predeterminado.')
+  } finally {
+    togglingId.value = null
   }
 }
 
@@ -176,7 +271,7 @@ onMounted(() => {
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Catálogo de Mensajes Predeterminados 2027
+              Catálogo de Mensajes Predeterminados
             </h1>
             <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#6B2D8B] dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
               Plantillas de Comunicación
@@ -361,6 +456,8 @@ onMounted(() => {
               <th class="px-4 py-3 text-center w-28">Categoría</th>
               <th class="px-4 py-3 text-center w-28">Acción Ligada</th>
               <th class="px-4 py-3 text-center w-28">Nota Extra</th>
+              <th class="px-4 py-3 text-center w-28">Estatus</th>
+              <th class="px-4 py-3 text-center w-36">Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -368,7 +465,8 @@ onMounted(() => {
               v-for="row in filteredMensajes"
               :key="row.id_mensaje_predeterminado"
               class="hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors border-l-4"
-              :style="{ borderLeftColor: getFlujoBadge(row.tipo_flujo).borderColor }"
+              :class="!(Number(row.status) === 1 || row.status === true) ? 'opacity-60 bg-slate-50/60 dark:bg-slate-900/40' : ''"
+              :style="{ borderLeftColor: (Number(row.status) === 1 || row.status === true) ? getFlujoBadge(row.tipo_flujo).borderColor : '#64748B' }"
             >
               <!-- Código -->
               <td class="px-4 py-4 font-mono font-bold text-xs text-purple-900 dark:text-purple-300">
@@ -416,18 +514,72 @@ onMounted(() => {
                 </span>
                 <span v-else class="text-xs text-slate-400 font-medium">Fijo</span>
               </td>
+
+              <!-- Estatus -->
+              <td class="px-4 py-4 text-center">
+                <span
+                  v-if="Number(row.status) === 1 || row.status === true"
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                >
+                  Activo
+                </span>
+                <span
+                  v-else
+                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-300 dark:border-slate-700"
+                >
+                  Desactivado
+                </span>
+              </td>
+
+              <!-- Acciones (Editar / Activar-Desactivar / Eliminar) -->
+              <td class="px-4 py-4">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button
+                    type="button"
+                    @click="abrirModalEditar(row)"
+                    :disabled="togglingId === row.id_mensaje_predeterminado"
+                    title="Editar plantilla"
+                    class="p-2 rounded-lg bg-purple-50 hover:bg-purple-100 text-[#6B2D8B] dark:bg-purple-950/60 dark:hover:bg-purple-900/70 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Pencil class="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    @click="toggleEstadoMensaje(row)"
+                    :disabled="togglingId === row.id_mensaje_predeterminado"
+                    :title="(Number(row.status) === 1 || row.status === true) ? 'Desactivar plantilla' : 'Activar plantilla'"
+                    class="p-2 rounded-lg border transition-colors cursor-pointer disabled:opacity-40"
+                    :class="(Number(row.status) === 1 || row.status === true)
+                      ? 'bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:hover:bg-amber-900/70 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                      : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'"
+                  >
+                    <Power class="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    @click="eliminarMensaje(row)"
+                    :disabled="togglingId === row.id_mensaje_predeterminado"
+                    title="Eliminar plantilla permanentemente"
+                    class="p-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/60 dark:hover:bg-red-900/70 dark:text-red-300 border border-red-200 dark:border-red-800 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
     </AppCard>
 
-    <!-- Modal Nuevo Mensaje Predeterminado -->
+    <!-- Modal Nuevo / Editar Mensaje Predeterminado -->
     <AppModal
       :open="modalCrearOpen"
-      title="Nuevo Mensaje Predeterminado"
+      :title="editingId ? 'Editar Mensaje Predeterminado' : 'Nuevo Mensaje Predeterminado'"
       maxWidth="max-w-xl"
-      @close="modalCrearOpen = false"
+      @close="modalCrearOpen = false; editingId = null"
     >
       <div class="space-y-4 text-slate-700 dark:text-slate-300">
         <div>
@@ -556,7 +708,7 @@ onMounted(() => {
             :loading="saving"
             @click="guardarMensaje"
           >
-            Guardar Mensaje Predeterminado
+            {{ editingId ? 'Guardar Cambios' : 'Guardar Mensaje Predeterminado' }}
           </AppButton>
         </div>
       </template>
