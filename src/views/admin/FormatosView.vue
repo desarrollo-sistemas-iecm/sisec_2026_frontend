@@ -13,8 +13,14 @@ import AppModal from '../../components/AppModal.vue'
 import AppInput from '../../components/ui/AppInput.vue'
 import AppSelect from '../../components/ui/AppSelect.vue'
 import { useToast } from '../../composables/useToast.js'
+import { useAuthStore } from '../../stores/authStore.js'
 
 const toast = useToast()
+const authStore = useAuthStore()
+
+const userPermiso = computed(() => Number(authStore.user?.id_tipousuario || authStore.user?.permiso || authStore.user?.idpermiso || 1))
+// Únicamente el Superadministrador (id_tipousuario = 3) tiene acceso de gestión y edición de formatos
+const isSuperAdmin = computed(() => userPermiso.value === 3)
 
 const defaultCategorias = [
   {
@@ -96,11 +102,14 @@ const formNuevo = reactive({
 const loadFiles = async () => {
   loading.value = true
   try {
-    const { data } = await api.get('/admin/formatos')
+    const { data } = await api.get('/formatos')
     if (data.success) {
       serverFiles.value = data.serverFiles || data.data || []
       if (data.categorias && data.categorias.length > 0) {
         categorias.value = data.categorias
+        if (!categorias.value.some(c => c.id === selectedCategoriaId.value)) {
+          selectedCategoriaId.value = categorias.value[0]?.id || 1
+        }
       }
     }
   } catch (error) {
@@ -334,11 +343,29 @@ const onFileSelected = async (event, expectedFileName) => {
   }
 }
 
-const downloadFile = (fileName) => {
-  const envApi = import.meta.env.VITE_API_URL || '/api'
-  const cleanApi = envApi.replace(/\/+$/, '')
-  const url = `${cleanApi}/formatos/descargar/${encodeURIComponent(fileName)}`
-  window.open(url, '_blank')
+const downloadFile = async (fileName) => {
+  try {
+    const response = await api.get(`/formatos/descargar/${encodeURIComponent(fileName)}`, {
+      responseType: 'blob'
+    })
+    const blob = new Blob([response.data])
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    window.URL.revokeObjectURL(url)
+    toast.success(`Descarga iniciada: ${fileName}`)
+  } catch (error) {
+    console.error('Error al descargar archivo:', error)
+    const token = authStore.token || localStorage.getItem('token')
+    const envApi = import.meta.env.VITE_API_URL || '/api'
+    const cleanApi = envApi.replace(/\/+$/, '')
+    const url = `${cleanApi}/formatos/descargar/${encodeURIComponent(fileName)}${token ? `?token=${encodeURIComponent(token)}` : ''}`
+    window.open(url, '_blank')
+  }
 }
 
 const deleteFile = async (fileName) => {
@@ -395,12 +422,15 @@ onMounted(() => {
             <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               Formatos Oficiales Institucionales
             </h1>
-            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#6B2D8B] dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-              Solo Super Admin
+            <span v-if="isSuperAdmin" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-[#6B2D8B] dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+              Administración
+            </span>
+            <span v-else class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              Consulta y Descarga Distrital
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Control de activación por sección y formato, repositorio de anexos oficiales y subida de nuevos documentos normativos.
+            {{ isSuperAdmin ? 'Control de activación por sección y formato, repositorio de anexos oficiales y subida de nuevos documentos normativos.' : 'Repositorio normativo oficial para consulta y descarga de formatos, anexos y guías operativas distritales.' }}
           </p>
         </div>
       </div>
@@ -417,6 +447,7 @@ onMounted(() => {
         </button>
 
         <button
+          v-if="isSuperAdmin"
           type="button"
           @click="abrirModalNuevoFormato(selectedCategoriaId)"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#6B2D8B] hover:bg-[#582472] text-white text-xs font-bold shadow-md shadow-purple-900/20 transition-all active:scale-95 cursor-pointer"
@@ -523,8 +554,8 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Controles de Sección: Switch Activar/Desactivar y Botón Subir Formato -->
-          <div class="flex items-center gap-3 self-end sm:self-auto flex-wrap">
+          <!-- Controles de Sección: Switch Activar/Desactivar y Botón Subir Formato (Solo Administrador) -->
+          <div v-if="isSuperAdmin" class="flex items-center gap-3 self-end sm:self-auto flex-wrap">
             <!-- Botón / Switch para Activar o Desactivar la Sección Completa -->
             <button
               type="button"
@@ -554,8 +585,8 @@ onMounted(() => {
         </div>
       </template>
 
-      <!-- Mensaje si la sección está desactivada -->
-      <div v-if="currentCategoria.activo === false" class="mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-3">
+      <!-- Mensaje si la sección está desactivada (Solo visible para Superadmin) -->
+      <div v-if="isSuperAdmin && currentCategoria.activo === false" class="mb-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-3">
         <EyeOff class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
         <div class="text-xs text-amber-900 dark:text-amber-300">
           <span class="font-bold">Esta sección se encuentra desactivada:</span> Los órganos distritales no pueden ver ni descargar ningún formato perteneciente a esta categoría.
@@ -621,16 +652,18 @@ onMounted(() => {
 
           <!-- Acciones y Toggle por Formato -->
           <div class="flex items-center gap-2 self-end sm:self-auto shrink-0 flex-wrap">
-            <!-- Input oculto para reemplazo directo -->
+            <!-- Input oculto para reemplazo directo (Solo Admin) -->
             <input
+              v-if="isSuperAdmin"
               type="file"
               :ref="el => { if (el) inputRefs[item.archivo] = el }"
               class="hidden"
               @change="onFileSelected($event, item.archivo)"
             />
 
-            <!-- Switch Activar / Desactivar Formato Individual -->
+            <!-- Switch Activar / Desactivar Formato Individual (Solo Admin) -->
             <button
+              v-if="isSuperAdmin"
               type="button"
               @click="toggleFormato(currentCategoria, item)"
               :disabled="togglingFormatoKey === item.archivo"
@@ -645,20 +678,30 @@ onMounted(() => {
               <span>{{ item.activo !== false ? 'Activo' : 'Desactivado' }}</span>
             </button>
 
-            <!-- Botón Descargar (Si existe) -->
+            <!-- Botón Descargar (Si existe) - Para TODOS los usuarios -->
             <button
               v-if="checkExists(item.archivo)"
               type="button"
               @click="downloadFile(item.archivo)"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
-              title="Descargar archivo oficial"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#6B2D8B] hover:bg-[#582472] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs active:scale-95"
+              title="Descargar archivo oficial normativo"
             >
-              <FileDown class="w-3.5 h-3.5" />
-              <span>Descargar</span>
+              <FileDown class="w-4 h-4" />
+              <span>Descargar Formato</span>
             </button>
 
-            <!-- Botón Reemplazar / Subir -->
+            <!-- Badge si no está en servidor y es distrital -->
+            <span
+              v-else-if="!isSuperAdmin"
+              class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg"
+            >
+              <Clock class="w-3 h-3" />
+              Próximamente disponible
+            </span>
+
+            <!-- Botón Reemplazar / Subir (Solo Admin) -->
             <button
+              v-if="isSuperAdmin"
               type="button"
               @click="triggerUpload(item.archivo)"
               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer"
@@ -671,9 +714,9 @@ onMounted(() => {
               <span>{{ checkExists(item.archivo) ? 'Reemplazar' : 'Subir' }}</span>
             </button>
 
-            <!-- Botón Eliminar -->
+            <!-- Botón Eliminar (Solo Admin) -->
             <button
-              v-if="checkExists(item.archivo)"
+              v-if="isSuperAdmin && checkExists(item.archivo)"
               type="button"
               @click="deleteFile(item.archivo)"
               class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
