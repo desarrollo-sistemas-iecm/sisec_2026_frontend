@@ -546,8 +546,8 @@ watch(restricciones, () => {
       </div>
     </header>
 
-    <!-- Grid de Métricas Ejecutivas con Radials -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <!-- Grid de Métricas Ejecutivas (2 indicadores principales) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
       <!-- 1. Radial de Distritos con Excepción -->
       <div class="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
         <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
@@ -564,27 +564,7 @@ watch(restricciones, () => {
         </div>
       </div>
 
-      <!-- 2. Estado Global del Sistema -->
-      <div class="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
-        <div
-          class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-          :class="!sistemaCierreConfig.activo ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'"
-        >
-          <CheckCircle2 v-if="!sistemaCierreConfig.activo" class="w-6 h-6 animate-pulse" />
-          <XCircle v-else class="w-6 h-6" />
-        </div>
-        <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Operatividad del Sistema</span>
-          <span class="text-sm font-black" :class="!sistemaCierreConfig.activo ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
-            {{ !sistemaCierreConfig.activo ? 'Sistema Abierto' : 'Cierre Programado' }}
-          </span>
-          <span class="block text-[11px] text-slate-400 font-medium mt-0.5">
-            {{ !sistemaCierreConfig.activo ? 'Mes en curso disponible' : 'Suspensión distrital activa' }}
-          </span>
-        </div>
-      </div>
-
-      <!-- 3. Solicitudes Pendientes -->
+      <!-- 2. Solicitudes Pendientes -->
       <div class="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
         <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
           <BellRing class="w-6 h-6" :class="solicitudes.length > 0 ? 'animate-bounce' : ''" />
@@ -595,18 +575,6 @@ watch(restricciones, () => {
           <span class="block text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">
             {{ solicitudes.length > 0 ? 'Requieren tu atención' : 'Bandeja al día' }}
           </span>
-        </div>
-      </div>
-
-      <!-- 4. Cobertura Institucional -->
-      <div class="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#6B2D8B] dark:text-purple-300 flex items-center justify-center shrink-0">
-          <ShieldCheck class="w-6 h-6" />
-        </div>
-        <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Control Operativo</span>
-          <span class="text-sm font-black text-slate-900 dark:text-white">Auditoría Institucional</span>
-          <span class="block text-[11px] text-slate-400 font-medium mt-0.5">IECM Ciudad de México</span>
         </div>
       </div>
     </div>

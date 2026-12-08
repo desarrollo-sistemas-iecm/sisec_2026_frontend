@@ -94,7 +94,7 @@ const zipContextInfo = computed(() => {
   if (norm === '' || norm === '2027') {
     return {
       canZip: true,
-      label: 'Descargar Concentrado ZIP (Todos los Distritos)',
+      label: 'Descargar todo (zip)',
       tooltip: 'Genera un archivo ZIP con todas las carpetas distritales',
       variant: 'primary',
       highlight: true
@@ -414,11 +414,11 @@ onMounted(() => {
       </div>
     </header>
 
-    <!-- Métricas del Directorio Actual -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <!-- Métricas del Directorio Actual (3 indicadores) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
         <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Subcarpetas</span>
+          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total de subcarpetas</span>
           <span class="text-xl font-black text-slate-900 dark:text-white">{{ totalCarpetas }}</span>
         </div>
         <div class="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -428,7 +428,7 @@ onMounted(() => {
 
       <div class="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
         <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Archivos</span>
+          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total de archivos</span>
           <span class="text-xl font-black text-slate-900 dark:text-white">{{ totalArchivos }}</span>
         </div>
         <div class="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -438,24 +438,11 @@ onMounted(() => {
 
       <div class="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
         <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tamaño Nivel</span>
+          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tamaño de archivos</span>
           <span class="text-xl font-black text-slate-900 dark:text-white">{{ formatBytes(totalBytes) }}</span>
         </div>
         <div class="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
           <HardDrive class="w-5 h-5" />
-        </div>
-      </div>
-
-      <div class="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center justify-between">
-        <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Seguridad</span>
-          <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-1">
-            <ShieldCheck class="w-3.5 h-3.5" />
-            Auditoría Activa
-          </span>
-        </div>
-        <div class="w-9 h-9 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-[#6B2D8B] dark:text-purple-300 flex items-center justify-center">
-          <ShieldCheck class="w-5 h-5" />
         </div>
       </div>
     </div>

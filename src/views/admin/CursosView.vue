@@ -336,7 +336,7 @@ onMounted(() => {
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Gestión centralizada del catálogo cívico institucional, vertientes normativas y paletas cromáticas para identificación visual en tablas, reportes y expedientes.
+            Administra el catálogo de las acciones educativas, vertientes, sus colores, etc.
           </p>
         </div>
       </div>
@@ -387,7 +387,7 @@ onMounted(() => {
           <Layers class="w-6 h-6" />
         </div>
         <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Vertientes Normativas</span>
+          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Vertientes</span>
           <span class="text-base font-black text-slate-900 dark:text-white">5 Ejes Temáticos</span>
           <div class="flex items-center gap-1.5 mt-1">
             <span
@@ -407,7 +407,7 @@ onMounted(() => {
           <Sparkles class="w-6 h-6" />
         </div>
         <div>
-          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Siguiente Clave Correlativa</span>
+          <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Siguiente clave autogenerada</span>
           <span class="font-mono text-base font-black text-purple-800 dark:text-purple-300">{{ nextClaveSugerida }}</span>
           <span class="block text-[11px] text-slate-400 font-medium mt-0.5">Asignación correlativa oficial</span>
         </div>
@@ -627,7 +627,7 @@ onMounted(() => {
         <div class="p-4 rounded-xl bg-purple-50/80 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/80 flex items-center justify-between">
           <div class="space-y-0.5">
             <span class="text-xs font-semibold uppercase tracking-wider text-purple-800 dark:text-purple-300 block">
-              Clave Oficial Asignada
+              Clave autoasignada
             </span>
             <span class="text-xs text-slate-500 dark:text-slate-400">
               Consecutivo correlativo calculado a partir de la última acción registrada.
@@ -655,7 +655,7 @@ onMounted(() => {
         <div>
           <AppSelect
             v-model="formNueva.id_vertiente"
-            label="Vertiente institucional vinculada"
+            label="Vertiente"
             required
           >
             <template #icon><Tag class="w-4 h-4 text-purple-600" /></template>
@@ -683,7 +683,7 @@ onMounted(() => {
         <div class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div class="flex items-center justify-between">
             <label class="label-iecm !mb-0">
-              Color distintivo institucional
+              Color distintivo
             </label>
             <span class="font-mono text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
               {{ formNueva.color }}
