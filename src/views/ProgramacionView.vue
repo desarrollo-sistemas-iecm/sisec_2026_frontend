@@ -503,11 +503,6 @@ onUnmounted(() => {
             Distrito {{ authStore.user.idsede }}
           </span>
 
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-purple-50 text-[#6B2D8B] dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800/70">
-            <span class="w-2 h-2 rounded-full bg-[#6B2D8B] animate-pulse"></span>
-            Educación Cívica
-          </span>
-
           <div class="flex items-center gap-3 bg-white dark:bg-slate-900 px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm text-xs">
             <span class="text-slate-600 dark:text-slate-400 font-medium">Progreso</span>
             <div class="w-24 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
@@ -609,7 +604,7 @@ onUnmounted(() => {
               <div>
                 <span class="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                   <Handshake class="w-4 h-4 text-[#6B2D8B] dark:text-purple-400" />
-                  Convenio Interinstitucional Vigente
+                  Se realiza mediante convenio con la Alcaldía.
                 </span>
                 <span class="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
                   Marca esta casilla si la acción educativa deriva formalmente de un convenio delegacional vigente.
@@ -1000,7 +995,7 @@ onUnmounted(() => {
               <div class="col-span-full">
                 <AppInput
                   v-model="form.nombre_cargo_persona_atendera"
-                  label="Nombre y cargo del personal que atenderá el compromiso"
+                  label="Nombre y cargo de la persona que atenderá el compromiso."
                   required
                   placeholder="Ej. Lic. Ana Morales - Coordinadora Distrital de Participación"
                 >

@@ -556,7 +556,7 @@ watch(page, () => {
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            {{ isDistrital ? `Captura la información sociodemográfica, adjunta los 4 formatos oficiales y gestiona las encuestas. Los indicadores muestran únicamente las acciones del mes vigente (${currentMonthName} ${currentYear}); el concentrado anual se visualiza en el Dashboard y la tabla conserva todos los registros.` : `Monitorea en tiempo real el avance de captura distrital, visualiza expedientes oficiales y emite avisos. Los indicadores superiores reflejan únicamente el mes vigente (${currentMonthName} ${currentYear}) y la tabla conserva el historial completo.` }}
+            Monitoreo del avance de la captura distrital del mes vigente
           </p>
         </div>
 
@@ -675,7 +675,7 @@ watch(page, () => {
           </div>
           <span class="relative flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/70 px-2.5 py-0.5 rounded-full">
             <span v-if="stats.sinCapturar > 0" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            Pendiente
+            Sin capturar
           </span>
         </div>
         <div class="space-y-0.5">
@@ -702,7 +702,7 @@ watch(page, () => {
             <FileText class="w-5 h-5" />
           </div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-950/70 px-2.5 py-0.5 rounded-full">
-            En Proceso
+            Capturada
           </span>
         </div>
         <div class="space-y-0.5">
@@ -729,7 +729,7 @@ watch(page, () => {
             <ShieldCheck class="w-5 h-5" />
           </div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/70 px-2.5 py-0.5 rounded-full">
-            Cerradas
+            Finalizada
           </span>
         </div>
         <div class="space-y-0.5">
