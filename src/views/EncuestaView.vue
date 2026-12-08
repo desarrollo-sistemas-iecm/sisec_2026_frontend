@@ -3,7 +3,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import {
   ClipboardList, Search, ChevronRight, ChevronDown,
   CheckCircle2, Users, BarChart3, Building,
-  Calendar, Sparkles, Filter, RefreshCw, AlertCircle
+  Calendar, Sparkles, Filter, RefreshCw, AlertCircle,
+  RotateCcw, ArrowUpDown, ArrowUp, ArrowDown
 } from '@lucide/vue'
 import api from '../services/api.js'
 import { useAuthStore } from '../stores/authStore.js'
@@ -34,6 +35,30 @@ const search = ref('')
 const selectedDistrito = ref('')
 const dateFrom = ref('')
 const dateTo = ref('')
+
+// Ordenamiento de columnas
+const sortField = ref('')
+const sortDir = ref('asc')
+
+const toggleSort = (field) => {
+  if (sortField.value === field) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortField.value = field
+    sortDir.value = 'asc'
+  }
+}
+
+const limpiarFiltros = () => {
+  search.value = ''
+  selectedDistrito.value = ''
+  dateFrom.value = ''
+  dateTo.value = ''
+}
+
+const hasActiveFilters = computed(() => {
+  return Boolean(search.value.trim() || selectedDistrito.value || dateFrom.value || dateTo.value)
+})
 
 // Estado de filas expandidas (Set de id_acciones_educativas)
 const expandedRows = ref(new Set())
@@ -127,13 +152,13 @@ const toggleExpand = async (row) => {
   }
 }
 
-// Filtrar acciones
+// Filtrar y ordenar acciones
 const filteredAcciones = computed(() => {
   const term = search.value.trim().toLowerCase()
   const from = dateFrom.value
   const to = dateTo.value
 
-  return acciones.value.filter((a) => {
+  const list = acciones.value.filter((a) => {
     // Si no es Administrador ni SuperAdmin, limitar estrictamente al distrito asignado
     if (!isPrivileged.value && Number(a.id_distrito) !== userDistrito.value) {
       return false
@@ -149,6 +174,19 @@ const filteredAcciones = computed(() => {
     if (!term) return true
     const haystack = `${a.folio_accion_educativa || ''} ${a.clave_accion || ''} ${a.nombre_accion || ''} ${a.nombre_institucion || ''}`.toLowerCase()
     return haystack.includes(term)
+  })
+
+  if (!sortField.value) return list
+
+  const dir = sortDir.value === 'asc' ? 1 : -1
+  return [...list].sort((a, b) => {
+    const f = sortField.value
+    if (f === 'id_distrito' || f === 'total_encuestas') {
+      return (Number(a[f] || 0) - Number(b[f] || 0)) * dir
+    }
+    const va = String(a[f] || '').toLowerCase()
+    const vb = String(b[f] || '').toLowerCase()
+    return va.localeCompare(vb, 'es') * dir
   })
 })
 
@@ -182,57 +220,54 @@ watch(selectedDistrito, () => {
               </div>
               <span>Módulo de Encuestas de Satisfacción</span>
             </h2>
-            <span v-if="isPrivileged" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
-              Visión Global (33 Direcciones Distritales)
-            </span>
-            <span v-else class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+            <span v-if="!isPrivileged" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
               Dirección Distrital {{ userDistrito }}
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Visualización jerárquica de todas las encuestas respondidas por los participantes en cada acción educativa. Consulta las respuestas sociodemográficas y la escala Likert registrada.
+            Consulta las respuestas de las encuestas de satisfacción, organizadas por las acciones educativas.
           </p>
         </div>
 
         <!-- Cards KPI Modernos de Alto Impacto para Encuestas -->
-        <div class="grid grid-cols-2 gap-3.5 shrink-0 self-start lg:self-auto">
-          <!-- Card 1: Total Encuestas -->
-          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-md transition-all duration-200 min-w-[175px] group">
-            <div class="flex items-center justify-between mb-2">
-              <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-[#6B2D8B] dark:text-purple-300 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 shrink-0 self-start lg:self-auto">
+          <!-- Card 1: Total de encuestas contestadas -->
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-md transition-all duration-200 min-w-[210px] group">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-[#6B2D8B] dark:text-purple-300 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs shrink-0">
                 <ClipboardList class="w-4 h-4" />
               </div>
               <span class="text-[10px] font-bold uppercase tracking-wider text-[#6B2D8B] dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 border border-purple-200/80 dark:border-purple-800/60 px-2.5 py-0.5 rounded-full">
-                Total
+                Contestadas
               </span>
             </div>
             <div class="space-y-0.5">
               <span class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight block">
                 {{ metrics.totalEncuestas }}
               </span>
-              <span class="text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
-                Cuestionarios capturados
+              <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 block">
+                Total de encuestas contestadas
               </span>
             </div>
           </div>
 
-          <!-- Card 2: Con Encuestas -->
-          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs hover:shadow-md transition-all duration-200 min-w-[175px] group">
-            <div class="flex items-center justify-between mb-2">
-              <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs">
+          <!-- Card 2: Encuestas con folio asignado -->
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs hover:shadow-md transition-all duration-200 min-w-[210px] group">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs shrink-0">
                 <CheckCircle2 class="w-4 h-4" />
               </div>
               <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 px-2.5 py-0.5 rounded-full">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Con Encuestas
+                Con folio
               </span>
             </div>
             <div class="space-y-0.5">
               <span class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight block">
                 {{ metrics.accionesConEncuestas }}
               </span>
-              <span class="text-xs font-medium text-slate-500 dark:text-slate-400 block truncate" :title="isPrivileged ? `${metrics.accionesConEncuestas} de ${metrics.totalAcciones} acciones con folio` : `${metrics.accionesConEncuestas} de ${metrics.totalAcciones} acciones de tu distrito`">
-                {{ isPrivileged ? `de ${metrics.totalAcciones} con folio` : `de ${metrics.totalAcciones} en D${userDistrito}` }}
+              <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 block" :title="`${metrics.accionesConEncuestas} de ${metrics.totalAcciones} acciones con folio`">
+                Encuestas con folio asignado
               </span>
             </div>
           </div>
@@ -243,8 +278,8 @@ watch(selectedDistrito, () => {
     <!-- Contenedor Maestro -->
     <AppCard>
       <template #header>
-        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4 items-end">
-          <div class="lg:col-span-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+          <div class="sm:col-span-2 lg:col-span-4">
             <AppInput
               v-model="search"
               placeholder="Buscar por folio, clave de acción, institución..."
@@ -255,30 +290,45 @@ watch(selectedDistrito, () => {
           </div>
 
           <!-- Selector de Distrito para Admin/Superadmin | Indicador Fijo para Distrital -->
-          <div v-if="isPrivileged">
+          <div v-if="isPrivileged" class="lg:col-span-2">
             <AppSelect v-model="selectedDistrito" label="Distrito">
               <option value="">Todos los distritos (1-33)</option>
               <option v-for="d in 33" :key="d" :value="d">Distrito {{ d }}</option>
             </AppSelect>
           </div>
-          <div v-else>
+          <div v-else class="lg:col-span-2">
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Distrito Territorial
             </label>
-            <div class="h-10 px-3.5 flex items-center justify-between rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 text-xs font-bold text-[#6B2D8B] dark:text-purple-300">
-              <span class="flex items-center gap-2">
-                <Building class="w-4 h-4 text-[#6B2D8B] dark:text-purple-400" />
+            <div class="h-10 px-3 flex items-center justify-between rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 text-xs font-bold text-[#6B2D8B] dark:text-purple-300 whitespace-nowrap">
+              <span class="flex items-center gap-1.5">
+                <Building class="w-4 h-4 text-[#6B2D8B] dark:text-purple-400 shrink-0" />
                 Distrito {{ userDistrito }}
-              </span>
-              <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300">
-                Tu Sede
               </span>
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <AppInput v-model="dateFrom" type="date" label="Desde" class="w-1/2" />
-            <AppInput v-model="dateTo" type="date" label="Hasta" class="w-1/2" />
+          <div class="lg:col-span-2">
+            <AppInput v-model="dateFrom" type="date" label="Desde" />
+          </div>
+
+          <div class="lg:col-span-2">
+            <AppInput v-model="dateTo" type="date" label="Hasta" />
+          </div>
+
+          <div class="lg:col-span-2 flex justify-end">
+            <button
+              type="button"
+              @click="limpiarFiltros"
+              :disabled="!hasActiveFilters"
+              class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              :class="hasActiveFilters
+                ? 'bg-purple-50 hover:bg-purple-100 text-[#6B2D8B] border-purple-200 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 dark:text-purple-300 dark:border-purple-800'
+                : 'bg-slate-50 text-slate-400 border-slate-200 dark:bg-slate-800/60 dark:text-slate-500 dark:border-slate-700'"
+            >
+              <RotateCcw class="w-3.5 h-3.5" />
+              <span>Limpiar filtros</span>
+            </button>
           </div>
         </div>
       </template>
@@ -289,13 +339,55 @@ watch(selectedDistrito, () => {
           <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs font-bold uppercase text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th class="w-10 px-3 py-3 text-center"></th>
-              <th class="px-4 py-3">Folio Acción</th>
-              <th class="px-4 py-3">Acción Educativa</th>
-              <th class="px-4 py-3">Distrito</th>
-              <th class="px-4 py-3">Institución / Espacio</th>
-              <th class="px-4 py-3">Fecha</th>
-              <th class="px-4 py-3 text-center">Total Encuestas</th>
-              <th class="px-4 py-3 text-center">Acción</th>
+              <th class="px-4 py-3 cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap" @click="toggleSort('folio_accion_educativa')">
+                <span class="inline-flex items-center gap-1.5">
+                  Folio Acción
+                  <ArrowUp v-if="sortField === 'folio_accion_educativa' && sortDir === 'asc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowDown v-else-if="sortField === 'folio_accion_educativa' && sortDir === 'desc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowUpDown v-else class="w-3.5 h-3.5 text-slate-400 opacity-70" />
+                </span>
+              </th>
+              <th class="px-4 py-3 cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap" @click="toggleSort('nombre_accion')">
+                <span class="inline-flex items-center gap-1.5">
+                  Acción Educativa
+                  <ArrowUp v-if="sortField === 'nombre_accion' && sortDir === 'asc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowDown v-else-if="sortField === 'nombre_accion' && sortDir === 'desc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowUpDown v-else class="w-3.5 h-3.5 text-slate-400 opacity-70" />
+                </span>
+              </th>
+              <th class="px-4 py-3 cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap" @click="toggleSort('id_distrito')">
+                <span class="inline-flex items-center gap-1.5">
+                  Distrito
+                  <ArrowUp v-if="sortField === 'id_distrito' && sortDir === 'asc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowDown v-else-if="sortField === 'id_distrito' && sortDir === 'desc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowUpDown v-else class="w-3.5 h-3.5 text-slate-400 opacity-70" />
+                </span>
+              </th>
+              <th class="px-4 py-3 cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap" @click="toggleSort('nombre_institucion')">
+                <span class="inline-flex items-center gap-1.5">
+                  Institución / Espacio
+                  <ArrowUp v-if="sortField === 'nombre_institucion' && sortDir === 'asc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowDown v-else-if="sortField === 'nombre_institucion' && sortDir === 'desc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowUpDown v-else class="w-3.5 h-3.5 text-slate-400 opacity-70" />
+                </span>
+              </th>
+              <th class="px-4 py-3 cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap" @click="toggleSort('fecha_programada')">
+                <span class="inline-flex items-center gap-1.5">
+                  Fecha
+                  <ArrowUp v-if="sortField === 'fecha_programada' && sortDir === 'asc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowDown v-else-if="sortField === 'fecha_programada' && sortDir === 'desc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowUpDown v-else class="w-3.5 h-3.5 text-slate-400 opacity-70" />
+                </span>
+              </th>
+              <th class="px-4 py-3 text-center cursor-pointer select-none hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap" @click="toggleSort('total_encuestas')">
+                <span class="inline-flex items-center justify-center gap-1.5">
+                  Total Encuestas
+                  <ArrowUp v-if="sortField === 'total_encuestas' && sortDir === 'asc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowDown v-else-if="sortField === 'total_encuestas' && sortDir === 'desc'" class="w-3.5 h-3.5 text-[#6B2D8B] dark:text-purple-400" />
+                  <ArrowUpDown v-else class="w-3.5 h-3.5 text-slate-400 opacity-70" />
+                </span>
+              </th>
+              <th class="px-4 py-3 text-center whitespace-nowrap">Acción</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -337,8 +429,8 @@ watch(selectedDistrito, () => {
                 </td>
 
                 <!-- Distrito -->
-                <td class="px-4 py-4">
-                  <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                <td class="px-4 py-4 whitespace-nowrap">
+                  <span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800">
                     Distrito {{ row.id_distrito || row.distrito || 1 }}
                   </span>
                 </td>
