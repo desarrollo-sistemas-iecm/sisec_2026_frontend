@@ -445,12 +445,6 @@ onMounted(() => {
       </section>
 
     </div>
-
-    <!-- Footer Institucional Flotante Centrado en la parte inferior de la pantalla -->
-    <footer class="absolute bottom-3 sm:bottom-4 inset-x-0 flex items-center justify-center text-center text-[11px] sm:text-xs text-white/40 pointer-events-none z-20">
-      <p>&copy; {{ new Date().getFullYear() }} Instituto Electoral de la Ciudad de México</p>
-    </footer>
-
   </main>
 </template>
 
