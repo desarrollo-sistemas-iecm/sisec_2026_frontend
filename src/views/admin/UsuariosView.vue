@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, reactive, nextTick, watch } from 'vue'
-import { Users, UserPlus, Edit, Trash2, Shield, Search, CalendarRange, Zap, Power } from '@lucide/vue'
+import { Users, UserPlus, Edit, Trash2, Shield, Search, Zap, Power } from '@lucide/vue'
 import api from '../../services/api'
 import Swal from 'sweetalert2'
 import { useAuthStore } from '../../stores/authStore.js'
@@ -12,7 +12,6 @@ import AppButton from '../../components/ui/AppButton.vue'
 import AppBadge from '../../components/ui/AppBadge.vue'
 import AppTable from '../../components/ui/AppTable.vue'
 import AppModal from '../../components/AppModal.vue'
-import ModalHabilitarFechas from '../../components/modals/ModalHabilitarFechas.vue'
 import ModalPermisosUsuario from '../../components/modals/ModalPermisosUsuario.vue'
 
 const authStore = useAuthStore()
@@ -20,11 +19,9 @@ const usuarios = ref([])
 const loading = ref(true)
 const search = ref('')
 const saving = ref(false)
+const bulkToggling = ref(false)
 const showForm = ref(false)
 const isEditing = ref(false)
-
-const modalHabilitarOpen = ref(false)
-const selectedUserForHabilitar = ref(null)
 
 const modalPermisosOpen = ref(false)
 const selectedUserForPermisos = ref(null)
@@ -45,10 +42,14 @@ const form = reactive({
 
 const distritos = Array.from({ length: 33 }, (_, i) => i + 1)
 const permisos = [
-  { id: 1, nombre: 'Operador' },
-  { id: 2, nombre: 'Administrador' },
-  { id: 3, nombre: 'Super Administrador' }
+  { id: 1, nombre: 'Distrital' },
+  { id: 2, nombre: 'Central' },
+  { id: 3, nombre: 'Superadministrador' }
 ]
+
+const usuariosDistritales = computed(() => usuarios.value.filter(u => Number(u.idpermiso) === 1))
+const distritalesActivos = computed(() => usuariosDistritales.value.filter(u => Boolean(u.estado !== undefined ? u.estado : u.status)).length)
+const distritalesInactivos = computed(() => usuariosDistritales.value.length - distritalesActivos.value)
 
 const permisosDisponibles = computed(() => {
   if (authStore.isSuperAdmin) return permisos
@@ -328,9 +329,39 @@ const forceDisconnect = async (user) => {
   }
 }
 
-const habilitarFechas = (user) => {
-  selectedUserForHabilitar.value = user
-  modalHabilitarOpen.value = true
+const toggleAllDistritos = async (activar) => {
+  const nuevoStatus = activar ? 1 : 0
+  const result = await Swal.fire({
+    title: activar ? 'Activar todas las cuentas distritales' : 'Desactivar todas las cuentas distritales',
+    text: activar
+      ? `Se habilitará el acceso al sistema para las ${usuariosDistritales.value.length} cuentas distritales.`
+      : `Se deshabilitará el acceso y se cerrará la sesión de las ${usuariosDistritales.value.length} cuentas distritales hasta que vuelvan a activarse.`,
+    icon: activar ? 'question' : 'warning',
+    showCancelButton: true,
+    confirmButtonColor: activar ? '#10b981' : '#ef4444',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: activar ? 'Sí, activar todos' : 'Sí, desactivar todos',
+    cancelButtonText: 'Cancelar'
+  })
+
+  if (!result.isConfirmed) return
+
+  bulkToggling.value = true
+  try {
+    const { data } = await api.put('/admin/usuarios/distritos/status', { status: nuevoStatus })
+    await loadUsuarios()
+    Swal.fire({
+      icon: 'success',
+      title: activar ? 'Distritos Activados' : 'Distritos Desactivados',
+      text: data?.message || (activar ? 'Todas las cuentas distritales fueron activadas.' : 'Todas las cuentas distritales fueron desactivadas.'),
+      timer: 2200,
+      showConfirmButton: false
+    })
+  } catch (error) {
+    Swal.fire('Error', error.response?.data?.message || 'No se pudo actualizar el estado masivo de las cuentas distritales.', 'error')
+  } finally {
+    bulkToggling.value = false
+  }
 }
 
 const onSubmit = async () => {
@@ -417,7 +448,7 @@ onUnmounted(() => {
 
 <template>
   <div class="space-y-6">
-    <header class="flex items-center justify-between mb-8">
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
       <div class="flex items-center gap-4">
         <div class="p-3 bg-iecm-morado-100 dark:bg-iecm-morado-950/30 text-iecm-morado-700 dark:text-iecm-morado-300 rounded-xl">
           <Users class="w-6 h-6" />
@@ -427,10 +458,35 @@ onUnmounted(() => {
           <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Administra los accesos y permisos del sistema.</p>
         </div>
       </div>
-      <AppButton v-if="authStore.isSuperAdmin" @click="() => { resetForm(); showForm = true; }" variant="primary">
-        <template #icon><UserPlus class="w-4 h-4" /></template>
-        Nuevo Usuario
-      </AppButton>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <template v-if="(authStore.isAdmin || authStore.isSuperAdmin) && usuariosDistritales.length > 0">
+          <button
+            v-if="distritalesActivos > 0"
+            type="button"
+            :disabled="bulkToggling"
+            @click="toggleAllDistritos(false)"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Power class="w-4 h-4" />
+            <span>Desactivar todos los distritos</span>
+          </button>
+          <button
+            v-if="distritalesInactivos > 0"
+            type="button"
+            :disabled="bulkToggling"
+            @click="toggleAllDistritos(true)"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Power class="w-4 h-4" />
+            <span>Activar todos los distritos</span>
+          </button>
+        </template>
+
+        <AppButton v-if="authStore.isSuperAdmin" @click="() => { resetForm(); showForm = true; }" variant="primary">
+          <template #icon><UserPlus class="w-4 h-4" /></template>
+          Nuevo Usuario
+        </AppButton>
+      </div>
     </header>
 
     <!-- Modal Crear / Editar Usuario -->
@@ -610,15 +666,15 @@ onUnmounted(() => {
 
             <AppSelect v-model="filterConexion" label="Estado de Conexión">
               <option value="">Todos los estados</option>
-              <option value="conectado">🟢 Conectados (En línea)</option>
-              <option value="desconectado">⚪ Desconectados</option>
+              <option value="conectado">Conectados (En línea)</option>
+              <option value="desconectado">Desconectados</option>
             </AppSelect>
 
             <AppSelect v-model="filterPermiso" label="Nivel de Permiso (Rol)">
               <option value="">Todos los roles</option>
-              <option value="3">Super Administrador</option>
-              <option value="2">Administrador</option>
-              <option value="1">Operador</option>
+              <option v-if="authStore.isSuperAdmin" value="3">Superadministrador</option>
+              <option value="2">Central</option>
+              <option value="1">Distrital</option>
             </AppSelect>
 
             <AppSelect v-model="filterSede" label="Distrito Territorial">
@@ -674,9 +730,6 @@ onUnmounted(() => {
             <td class="px-6 py-4 text-right">
               <div class="flex justify-end gap-2">
                 <template v-if="row.idpermiso === 1">
-                  <button @click="habilitarFechas(row)" class="p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-lg transition-colors cursor-pointer" title="Habilitar Fechas">
-                    <CalendarRange class="w-4 h-4" />
-                  </button>
                   <!-- Desactivar / Activar Cuenta Distrital -->
                   <button 
                     v-if="authStore.isAdmin || authStore.isSuperAdmin" 
@@ -706,15 +759,6 @@ onUnmounted(() => {
         </template>
       </AppTable>
     </AppCard>
-
-    <!-- Modal Habilitar Fechas de Meses Pasados / Días Especiales -->
-    <ModalHabilitarFechas
-      :open="modalHabilitarOpen"
-      :initial-sede="selectedUserForHabilitar?.idsede ?? 0"
-      :allow-global="false"
-      @close="modalHabilitarOpen = false"
-      @saved="() => { modalHabilitarOpen = false; loadUsuarios(); }"
-    />
 
     <!-- Modal Catálogo y Matriz de Permisos Granulares (RBAC 2027) -->
     <ModalPermisosUsuario
