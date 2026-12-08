@@ -19,7 +19,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
-  Eye
+  Eye,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown
 } from '@lucide/vue'
 import api from '../services/api.js'
 import { useAuthStore } from '../stores/authStore.js'
@@ -47,11 +50,11 @@ const userDistrito = computed(() => Number(authStore.user?.idsede || authStore.u
 const TIPOS_REPORTES = [
   {
     id: 'acciones_educativas',
-    titulo: 'Acciones Educativas',
-    subtitulo: '2027 en adelante',
-    badge: '2027 en adelante',
+    titulo: 'Acciones Educativas.',
+    subtitulo: 'Desde 2027.',
+    badge: 'Desde 2027.',
     badgeClass: 'bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 font-black',
-    descripcion: 'Reporte integral de Acciones Educativas. Matriz de población beneficiada (5 géneros × 6 edades), horarios y expediente digital.',
+    descripcion: 'Reporte general de acciones educativas.',
     icon: GraduationCap,
     colorClass: 'border-purple-500/80 bg-purple-500/10 text-[#6B2D8B] dark:text-purple-300',
     activeClass: 'border-purple-600 bg-purple-50/70 dark:bg-purple-950/40 ring-2 ring-purple-600 shadow-purple-500/15 shadow-lg',
@@ -60,11 +63,11 @@ const TIPOS_REPORTES = [
   },
   {
     id: 'encuestas',
-    titulo: 'Encuestas de Satisfacción',
-    subtitulo: '2027 en adelante',
-    badge: '2027 en adelante',
+    titulo: 'Encuestas de Satisfacción.',
+    subtitulo: 'Desde 2027.',
+    badge: 'Desde 2027.',
     badgeClass: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-black',
-    descripcion: 'Reporte de cuestionarios de satisfacción vinculados a cada acción educativa. Respuestas individuales por participante, escala Likert (P3 a P8) y perfil sociodemográfico.',
+    descripcion: 'Reporte de cuestionarios vinculados por acción educativa.',
     icon: ClipboardCheck,
     colorClass: 'border-emerald-500/80 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
     activeClass: 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-600 shadow-emerald-500/15 shadow-lg',
@@ -74,10 +77,10 @@ const TIPOS_REPORTES = [
   {
     id: 'historico',
     titulo: 'Base Histórica (Talleres e Intervenciones)',
-    subtitulo: '2026 hacia atrás',
-    badge: '2026 hacia atrás',
+    subtitulo: '2026 y anteriores.',
+    badge: '2026 y anteriores.',
     badgeClass: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700 font-black',
-    descripcion: 'Acervo consolidado del sistema previo (ejercicios 2026 y anteriores). Desglose histórico de población femenina y masculina organizada en 8 rangos de edad.',
+    descripcion: 'Reporte histórico de acciones educativas de años anteriores.',
     icon: History,
     colorClass: 'border-amber-500/80 bg-amber-500/10 text-amber-600 dark:text-amber-300',
     activeClass: 'border-amber-600 bg-amber-50/70 dark:bg-amber-950/40 ring-2 ring-amber-600 shadow-amber-500/15 shadow-lg',
@@ -105,13 +108,160 @@ const reporteData = ref(null)
 const paginaActual = ref(1)
 const porPagina = ref(15)
 
+// ── Ordenamiento de Columnas ──────────────────────────────────────────────────
+const sortField = ref('')
+const sortDir = ref('asc')
+
+const toggleSort = (field) => {
+  if (sortField.value === field) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortField.value = field
+    sortDir.value = 'asc'
+  }
+  paginaActual.value = 1
+}
+
+const COLS_ACCIONES = [
+  { key: 'num', label: '#', cls: 'p-2.5 pl-3 whitespace-nowrap' },
+  { key: 'folio_accion_educativa', label: 'Folio Oficial', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'id_acciones_educativas', label: 'id_accion_educativa', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
+  { key: 'id_distrito', label: 'Distrito', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'con_convenio_texto', label: 'Convenio', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
+  { key: 'clave_accion', label: 'Clave', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
+  { key: 'nombre_accion', label: 'Acción Educativa', cls: 'p-2.5 min-w-[220px] whitespace-nowrap' },
+  { key: 'vertiente', label: 'Vertiente', cls: 'p-2.5 min-w-[140px] whitespace-nowrap' },
+  { key: 'tipo_institucion', label: 'Tipo de Institución', cls: 'p-2.5 min-w-[160px] whitespace-nowrap' },
+  { key: 'nombre_institucion', label: 'Institución / Espacio', cls: 'p-2.5 min-w-[190px] whitespace-nowrap' },
+  { key: 'calle_numero', label: 'Calle y Número', cls: 'p-2.5 min-w-[170px] whitespace-nowrap' },
+  { key: 'colonia', label: 'Colonia', cls: 'p-2.5 min-w-[130px] whitespace-nowrap' },
+  { key: 'demarcacion', label: 'Demarcación (Alcaldía)', cls: 'p-2.5 min-w-[140px] whitespace-nowrap' },
+  { key: 'cp', label: 'C.P.', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
+  { key: 'grupo_poblacion_atendida', label: 'Grupo / Población Atendida', cls: 'p-2.5 min-w-[160px] whitespace-nowrap' },
+  { key: 'nombre_contacto', label: 'Contacto Enlace', cls: 'p-2.5 min-w-[150px] whitespace-nowrap' },
+  { key: 'telefono_contacto', label: 'Teléfono Contacto', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'num_personas_atender', label: 'Aforo Est.', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
+  { key: 'nombre_cargo_persona_atendera', label: 'Personal Comisionado', cls: 'p-2.5 min-w-[180px] whitespace-nowrap' },
+  { key: 'modalidad_texto', label: 'Modalidad', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'fecha_programada', label: 'Fecha Prog.', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'fecha_realizacion', label: 'Fecha Real.', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'hora_programada', label: 'Hora Prog.', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'duracion_real', label: 'Duración Real', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'estado_texto', label: 'Estado', cls: 'p-2.5 whitespace-nowrap' },
+  // Mujeres
+  { key: 'm_1', label: '0-5', cls: 'p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
+  { key: 'm_2', label: '6-11', cls: 'p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
+  { key: 'm_3', label: '12-17', cls: 'p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
+  { key: 'm_4', label: '18-29', cls: 'p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
+  { key: 'm_5', label: '30-59', cls: 'p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
+  { key: 'm_6', label: '60+', cls: 'p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
+  { key: 'total_mujeres', label: 'Tot M', cls: 'p-2 text-center font-black bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
+  // Hombres
+  { key: 'h_1', label: '0-5', cls: 'p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap', center: true },
+  { key: 'h_2', label: '6-11', cls: 'p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap', center: true },
+  { key: 'h_3', label: '12-17', cls: 'p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap', center: true },
+  { key: 'h_4', label: '18-29', cls: 'p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap', center: true },
+  { key: 'h_5', label: '30-59', cls: 'p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap', center: true },
+  { key: 'h_6', label: '60+', cls: 'p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap', center: true },
+  { key: 'total_hombres', label: 'Tot H', cls: 'p-2 text-center font-black bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 whitespace-nowrap', center: true },
+  // Persona No Binaria
+  { key: 'nb_1', label: '0-5', cls: 'p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap', center: true },
+  { key: 'nb_2', label: '6-11', cls: 'p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap', center: true },
+  { key: 'nb_3', label: '12-17', cls: 'p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap', center: true },
+  { key: 'nb_4', label: '18-29', cls: 'p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap', center: true },
+  { key: 'nb_5', label: '30-59', cls: 'p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap', center: true },
+  { key: 'nb_6', label: '60+', cls: 'p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap', center: true },
+  { key: 'total_no_binario', label: 'Tot NB', cls: 'p-2 text-center font-black bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 whitespace-nowrap', center: true },
+  // Otro
+  { key: 'o_1', label: '0-5', cls: 'p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap', center: true },
+  { key: 'o_2', label: '6-11', cls: 'p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap', center: true },
+  { key: 'o_3', label: '12-17', cls: 'p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap', center: true },
+  { key: 'o_4', label: '18-29', cls: 'p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap', center: true },
+  { key: 'o_5', label: '30-59', cls: 'p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap', center: true },
+  { key: 'o_6', label: '60+', cls: 'p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap', center: true },
+  { key: 'total_otro', label: 'Tot Otro', cls: 'p-2 text-center font-black bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 whitespace-nowrap', center: true },
+  // Prefiero No Decirlo
+  { key: 'pnd_1', label: '0-5', cls: 'p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap', center: true },
+  { key: 'pnd_2', label: '6-11', cls: 'p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap', center: true },
+  { key: 'pnd_3', label: '12-17', cls: 'p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap', center: true },
+  { key: 'pnd_4', label: '18-29', cls: 'p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap', center: true },
+  { key: 'pnd_5', label: '30-59', cls: 'p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap', center: true },
+  { key: 'pnd_6', label: '60+', cls: 'p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap', center: true },
+  { key: 'total_pnd', label: 'Tot PND', cls: 'p-2 text-center font-black bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 whitespace-nowrap', center: true },
+  // Total General + Expediente
+  { key: 'total_general', label: 'Total', cls: 'p-2 text-center font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 whitespace-nowrap', center: true },
+  { key: 'tiene_registro', label: 'Reg.', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'tiene_foto', label: 'Foto', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'total_encuestas_sistema', label: 'Enc. Sist.', cls: 'p-2 text-center whitespace-nowrap', center: true }
+]
+
+const COLS_ENCUESTAS = [
+  { key: 'folio_accion_educativa', label: 'Folio Acción', cls: 'p-2.5 pl-3 whitespace-nowrap' },
+  { key: 'id_distrito', label: 'Distrito', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'nombre_accion', label: 'Acción Educativa', cls: 'p-2.5 min-w-[200px] whitespace-nowrap' },
+  { key: 'fecha_accion', label: 'Fecha Acción', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'folio_encuesta', label: 'Folio Encuesta', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'consecutivo_encuesta', label: '#', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'edad', label: 'Edad', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'genero', label: 'Género', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'fecha_registro', label: 'Fecha Registro', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'p3', label: 'P3', cls: 'p-2 text-center text-emerald-700 whitespace-nowrap', center: true },
+  { key: 'p4', label: 'P4', cls: 'p-2 text-center text-emerald-700 whitespace-nowrap', center: true },
+  { key: 'p5', label: 'P5', cls: 'p-2 text-center text-emerald-700 whitespace-nowrap', center: true },
+  { key: 'p6', label: 'P6', cls: 'p-2 text-center text-emerald-700 whitespace-nowrap', center: true },
+  { key: 'p7', label: 'P7', cls: 'p-2 text-center text-emerald-700 whitespace-nowrap', center: true },
+  { key: 'p8', label: 'P8', cls: 'p-2 text-center text-emerald-700 whitespace-nowrap', center: true },
+  { key: 'promedio_satisfaccion', label: 'Promedio', cls: 'p-2.5 text-center font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 whitespace-nowrap', center: true },
+  { key: 'nivel_satisfaccion', label: 'Nivel', cls: 'p-2.5 text-center whitespace-nowrap', center: true }
+]
+
+const COLS_HISTORICO = [
+  { key: 'num', label: '#', cls: 'p-2 pl-3 text-center whitespace-nowrap', center: true },
+  { key: 'id_distrito', label: 'DISTRI', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'idcurso', label: 'ID', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'curso', label: 'TALLER O INTERVENCIÓN', cls: 'p-2 min-w-[220px] whitespace-nowrap' },
+  { key: 'presencial', label: 'PRESENC', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'virtual', label: 'VIRTU', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'institucion', label: 'INSTITUCIÓN', cls: 'p-2 min-w-[160px] whitespace-nowrap' },
+  { key: 'total_m', label: 'GÉNERO', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'm1', label: '0-12', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'm2', label: '13-16', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'm3', label: '17-20', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'm4', label: '21-30', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'm5', label: '31-40', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'm6', label: '41-50', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'm7', label: '51-61', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'm8', label: '>62', cls: 'p-2 text-center bg-slate-800 whitespace-nowrap', center: true },
+  { key: 'total_m', label: 'TOT', cls: 'p-2 text-center bg-teal-800 font-black whitespace-nowrap', center: true },
+  { key: 'duracion_formato', label: 'DURACIÓN', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'fecha', label: 'FECHA', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'comentarios', label: 'COMENTARIOS', cls: 'p-2 whitespace-nowrap' },
+  { key: 'convenio', label: 'CONVENIO', cls: 'p-2 text-center whitespace-nowrap', center: true }
+]
+
 // ── KPIs / Resumen del Reporte ────────────────────────────────────────────────
 const resumen = computed(() => reporteData.value?.resumen || {})
 const registrosTotales = computed(() => reporteData.value?.registros || [])
 
+const registrosOrdenados = computed(() => {
+  const list = registrosTotales.value
+  if (!sortField.value) return list
+  const dir = sortDir.value === 'asc' ? 1 : -1
+  const f = sortField.value
+  return [...list].sort((a, b) => {
+    const va = a?.[f]
+    const vb = b?.[f]
+    const na = Number(va)
+    const nb = Number(vb)
+    const bothNumeric = va !== null && va !== '' && vb !== null && vb !== '' && !Number.isNaN(na) && !Number.isNaN(nb) && typeof va !== 'boolean'
+    if (bothNumeric) return (na - nb) * dir
+    return String(va ?? '').toLowerCase().localeCompare(String(vb ?? '').toLowerCase(), 'es') * dir
+  })
+})
+
 const registrosPaginados = computed(() => {
   const inicio = (paginaActual.value - 1) * porPagina.value
-  return registrosTotales.value.slice(inicio, inicio + porPagina.value)
+  return registrosOrdenados.value.slice(inicio, inicio + porPagina.value)
 })
 
 const totalPaginas = computed(() => {
@@ -203,6 +353,8 @@ const limpiarFiltros = () => {
 watch(tipoSeleccionado, () => {
   reporteData.value = null
   paginaActual.value = 1
+  sortField.value = ''
+  sortDir.value = 'asc'
 })
 
 const getEstadoRowClass = (idEstado) => {
@@ -293,11 +445,6 @@ onMounted(() => {
           </span>
         </button>
       </div>
-
-      <span v-if="moduloTab === 'formatos'" class="text-xs text-slate-500 dark:text-slate-400 font-medium hidden md:inline-flex items-center gap-1.5">
-        <CheckCircle2 class="w-3.5 h-3.5 text-emerald-500" />
-        Acceso distrital a documentos normativos oficiales
-      </span>
     </div>
 
     <!-- Pestaña 1: Reportes y Estadísticas -->
@@ -456,7 +603,11 @@ onMounted(() => {
     </AppCard>
 
     <!-- 3. RESUMEN / KPIS SEGÚN EL REPORTE -->
-    <div v-if="reporteData" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div
+      v-if="reporteData"
+      class="grid gap-3"
+      :class="tipoSeleccionado === 'encuestas' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-7' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'"
+    >
       <!-- KPIs para Acciones Educativas -->
       <template v-if="tipoSeleccionado === 'acciones_educativas'">
         <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-purple-200 dark:border-purple-900/50 rounded-xl shadow-xs">
@@ -487,24 +638,36 @@ onMounted(() => {
 
       <!-- KPIs para Encuestas -->
       <template v-else-if="tipoSeleccionado === 'encuestas'">
-        <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-emerald-200 dark:border-emerald-900/50 rounded-xl shadow-xs col-span-2">
-          <span class="text-[11px] font-bold text-slate-500 uppercase block">Total Encuestas Aplicadas</span>
+        <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-emerald-200 dark:border-emerald-900/50 rounded-xl shadow-xs">
+          <span class="text-[11px] font-bold text-slate-500 uppercase block">Total Encuestas</span>
           <span class="text-2xl font-black text-emerald-600 dark:text-emerald-400">{{ resumen.totalEncuestas || 0 }}</span>
         </div>
-        <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-purple-200 dark:border-purple-900/50 rounded-xl shadow-xs col-span-2">
-          <span class="text-[11px] font-bold text-slate-500 uppercase block">Promedio General Satisfacción</span>
-          <div class="flex items-center gap-2">
+        <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-purple-200 dark:border-purple-900/50 rounded-xl shadow-xs">
+          <span class="text-[11px] font-bold text-slate-500 uppercase block">Promedio General</span>
+          <div class="flex items-center gap-1.5">
             <span class="text-2xl font-black text-[#6B2D8B] dark:text-purple-300">{{ resumen.promedioGlobal || 0 }}</span>
             <span class="text-xs font-semibold text-slate-400">/ 5.0</span>
           </div>
         </div>
         <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-pink-200 dark:border-pink-900/50 rounded-xl shadow-xs">
-          <span class="text-[11px] font-bold text-slate-500 uppercase block">Mujeres Evaluadas</span>
-          <span class="text-xl font-black text-pink-600">{{ resumen.distribucionGenero?.mujeres || 0 }}</span>
+          <span class="text-[11px] font-bold text-slate-500 uppercase block">Mujeres</span>
+          <span class="text-xl font-black text-pink-600 dark:text-pink-400">{{ resumen.distribucionGenero?.mujeres || 0 }}</span>
         </div>
         <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-blue-200 dark:border-blue-900/50 rounded-xl shadow-xs">
-          <span class="text-[11px] font-bold text-slate-500 uppercase block">Hombres Evaluados</span>
-          <span class="text-xl font-black text-blue-600">{{ resumen.distribucionGenero?.hombres || 0 }}</span>
+          <span class="text-[11px] font-bold text-slate-500 uppercase block">Hombres</span>
+          <span class="text-xl font-black text-blue-600 dark:text-blue-400">{{ resumen.distribucionGenero?.hombres || 0 }}</span>
+        </div>
+        <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-purple-200 dark:border-purple-900/50 rounded-xl shadow-xs">
+          <span class="text-[11px] font-bold text-slate-500 uppercase block">No Binario</span>
+          <span class="text-xl font-black text-purple-600 dark:text-purple-400">{{ resumen.distribucionGenero?.noBinario || 0 }}</span>
+        </div>
+        <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-amber-200 dark:border-amber-900/50 rounded-xl shadow-xs">
+          <span class="text-[11px] font-bold text-slate-500 uppercase block">Otro</span>
+          <span class="text-xl font-black text-amber-600 dark:text-amber-400">{{ resumen.distribucionGenero?.otro || 0 }}</span>
+        </div>
+        <div class="p-3.5 bg-white dark:bg-iecm-dark-header border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs">
+          <span class="text-[11px] font-bold text-slate-500 uppercase block">Prefiero No Decirlo</span>
+          <span class="text-xl font-black text-slate-600 dark:text-slate-300">{{ resumen.distribucionGenero?.prefieroNoDecirlo || 0 }}</span>
         </div>
       </template>
 
@@ -607,79 +770,21 @@ onMounted(() => {
                 7. Expediente Digital
               </th>
             </tr>
-            <!-- Fila Inferior de Columnas -->
+            <!-- Fila Inferior de Columnas (con ordenamiento en todas las columnas) -->
             <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold border-b border-slate-200 dark:border-white/10">
-              <th class="p-2.5 pl-3 whitespace-nowrap">#</th>
-              <th class="p-2.5 whitespace-nowrap">Folio Oficial</th>
-              <th class="p-2.5 text-center whitespace-nowrap">id_accion_educativa</th>
-              <th class="p-2.5 whitespace-nowrap">Distrito</th>
-              <th class="p-2.5 text-center whitespace-nowrap">Convenio</th>
-              <th class="p-2.5 text-center whitespace-nowrap">Clave</th>
-              <th class="p-2.5 min-w-[220px]">Acción Educativa</th>
-              <th class="p-2.5 min-w-[140px]">Vertiente</th>
-              <th class="p-2.5 min-w-[160px]">Tipo de Institución</th>
-              <th class="p-2.5 min-w-[190px]">Institución / Espacio</th>
-              <th class="p-2.5 min-w-[170px]">Calle y Número</th>
-              <th class="p-2.5 min-w-[130px]">Colonia</th>
-              <th class="p-2.5 min-w-[140px]">Demarcación (Alcaldía)</th>
-              <th class="p-2.5 text-center whitespace-nowrap">C.P.</th>
-              <th class="p-2.5 min-w-[160px]">Grupo / Población Atendida</th>
-              <th class="p-2.5 min-w-[150px]">Contacto Enlace</th>
-              <th class="p-2.5 whitespace-nowrap">Teléfono Contacto</th>
-              <th class="p-2.5 text-center whitespace-nowrap">Aforo Est.</th>
-              <th class="p-2.5 min-w-[180px]">Personal Comisionado</th>
-              <th class="p-2.5 whitespace-nowrap">Modalidad</th>
-              <th class="p-2.5 whitespace-nowrap">Fecha Prog.</th>
-              <th class="p-2.5 whitespace-nowrap">Fecha Real.</th>
-              <th class="p-2.5 whitespace-nowrap">Hora Prog.</th>
-              <th class="p-2.5 whitespace-nowrap">Duración Real</th>
-              <th class="p-2.5 whitespace-nowrap">Estado</th>
-              <!-- Mujeres -->
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">0-5</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">6-11</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">12-17</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">18-29</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">30-59</th>
-              <th class="p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap">60+</th>
-              <th class="p-2 text-center font-black bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 whitespace-nowrap">Tot M</th>
-              <!-- Hombres -->
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">0-5</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">6-11</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">12-17</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">18-29</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">30-59</th>
-              <th class="p-2 text-center text-blue-700 dark:text-blue-300 whitespace-nowrap">60+</th>
-              <th class="p-2 text-center font-black bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 whitespace-nowrap">Tot H</th>
-              <!-- Persona No Binaria -->
-              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">0-5</th>
-              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">6-11</th>
-              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">12-17</th>
-              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">18-29</th>
-              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">30-59</th>
-              <th class="p-2 text-center text-purple-700 dark:text-purple-300 whitespace-nowrap">60+</th>
-              <th class="p-2 text-center font-black bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 whitespace-nowrap">Tot NB</th>
-              <!-- Otro -->
-              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">0-5</th>
-              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">6-11</th>
-              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">12-17</th>
-              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">18-29</th>
-              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">30-59</th>
-              <th class="p-2 text-center text-amber-700 dark:text-amber-300 whitespace-nowrap">60+</th>
-              <th class="p-2 text-center font-black bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 whitespace-nowrap">Tot Otro</th>
-              <!-- Prefiero No Decirlo -->
-              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">0-5</th>
-              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">6-11</th>
-              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">12-17</th>
-              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">18-29</th>
-              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">30-59</th>
-              <th class="p-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">60+</th>
-              <th class="p-2 text-center font-black bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 whitespace-nowrap">Tot PND</th>
-              <!-- Total -->
-              <th class="p-2 text-center font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 whitespace-nowrap">Total</th>
-              <!-- Evidencias -->
-              <th class="p-2 text-center">Reg.</th>
-              <th class="p-2 text-center">Foto</th>
-              <th class="p-2 text-center">Enc. Sist.</th>
+              <th
+                v-for="col in COLS_ACCIONES"
+                :key="col.key"
+                :class="[col.cls, 'cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors']"
+                @click="toggleSort(col.key)"
+              >
+                <span class="inline-flex items-center gap-1" :class="col.center ? 'justify-center' : ''">
+                  {{ col.label }}
+                  <ArrowUp v-if="sortField === col.key && sortDir === 'asc'" class="w-3 h-3 text-[#6B2D8B] dark:text-purple-300 shrink-0" />
+                  <ArrowDown v-else-if="sortField === col.key && sortDir === 'desc'" class="w-3 h-3 text-[#6B2D8B] dark:text-purple-300 shrink-0" />
+                  <ArrowUpDown v-else class="w-3 h-3 text-slate-400 opacity-65 shrink-0" />
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-white/5">
@@ -841,23 +946,19 @@ onMounted(() => {
               </th>
             </tr>
             <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold border-b border-slate-200 dark:border-white/10">
-              <th class="p-2.5 pl-3">Folio Acción</th>
-              <th class="p-2.5">Distrito</th>
-              <th class="p-2.5 min-w-[200px]">Acción Educativa</th>
-              <th class="p-2.5">Fecha Acción</th>
-              <th class="p-2.5">Folio Encuesta</th>
-              <th class="p-2 text-center">#</th>
-              <th class="p-2 text-center">Edad</th>
-              <th class="p-2.5">Género</th>
-              <th class="p-2.5">Fecha Registro</th>
-              <th class="p-2 text-center text-emerald-700">P3</th>
-              <th class="p-2 text-center text-emerald-700">P4</th>
-              <th class="p-2 text-center text-emerald-700">P5</th>
-              <th class="p-2 text-center text-emerald-700">P6</th>
-              <th class="p-2 text-center text-emerald-700">P7</th>
-              <th class="p-2 text-center text-emerald-700">P8</th>
-              <th class="p-2.5 text-center font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200">Promedio</th>
-              <th class="p-2.5 text-center">Nivel</th>
+              <th
+                v-for="col in COLS_ENCUESTAS"
+                :key="col.key"
+                :class="[col.cls, 'cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors']"
+                @click="toggleSort(col.key)"
+              >
+                <span class="inline-flex items-center gap-1" :class="col.center ? 'justify-center' : ''">
+                  {{ col.label }}
+                  <ArrowUp v-if="sortField === col.key && sortDir === 'asc'" class="w-3 h-3 text-[#6B2D8B] dark:text-purple-300 shrink-0" />
+                  <ArrowDown v-else-if="sortField === col.key && sortDir === 'desc'" class="w-3 h-3 text-[#6B2D8B] dark:text-purple-300 shrink-0" />
+                  <ArrowUpDown v-else class="w-3 h-3 text-slate-400 opacity-65 shrink-0" />
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-white/5">
@@ -900,28 +1001,19 @@ onMounted(() => {
         <table v-else-if="tipoSeleccionado === 'historico'" class="w-full text-xs text-left border-collapse min-w-[1200px]">
           <thead>
             <tr class="bg-slate-700 text-white text-[11px] font-bold border-b border-slate-600">
-              <th class="p-2 pl-3 text-center">#</th>
-              <th class="p-2 text-center">DISTRI</th>
-              <th class="p-2 text-center">ID</th>
-              <th class="p-2 min-w-[220px]">TALLER O INTERVENCIÓN</th>
-              <th class="p-2 text-center">PRESENC</th>
-              <th class="p-2 text-center">VIRTU</th>
-              <th class="p-2 min-w-[160px]">INSTITUCIÓN</th>
-              <th class="p-2 text-center">GÉNERO</th>
-              <!-- 8 Rangos de Edad -->
-              <th class="p-2 text-center bg-slate-800">0-12</th>
-              <th class="p-2 text-center bg-slate-800">13-16</th>
-              <th class="p-2 text-center bg-slate-800">17-20</th>
-              <th class="p-2 text-center bg-slate-800">21-30</th>
-              <th class="p-2 text-center bg-slate-800">31-40</th>
-              <th class="p-2 text-center bg-slate-800">41-50</th>
-              <th class="p-2 text-center bg-slate-800">51-61</th>
-              <th class="p-2 text-center bg-slate-800">>62</th>
-              <th class="p-2 text-center bg-teal-800 font-black">TOT</th>
-              <th class="p-2 text-center">DURACIÓN</th>
-              <th class="p-2 text-center">FECHA</th>
-              <th class="p-2">COMENTARIOS</th>
-              <th class="p-2 text-center">CONVENIO</th>
+              <th
+                v-for="(col, idx) in COLS_HISTORICO"
+                :key="`${col.key}-${idx}`"
+                :class="[col.cls, 'cursor-pointer select-none hover:bg-slate-600/80 transition-colors']"
+                @click="toggleSort(col.key)"
+              >
+                <span class="inline-flex items-center gap-1" :class="col.center ? 'justify-center' : ''">
+                  {{ col.label }}
+                  <ArrowUp v-if="sortField === col.key && sortDir === 'asc'" class="w-3 h-3 text-emerald-300 shrink-0" />
+                  <ArrowDown v-else-if="sortField === col.key && sortDir === 'desc'" class="w-3 h-3 text-emerald-300 shrink-0" />
+                  <ArrowUpDown v-else class="w-3 h-3 text-slate-300 opacity-65 shrink-0" />
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200 dark:divide-white/10 font-sans">
@@ -1036,7 +1128,7 @@ onMounted(() => {
 
     <!-- Pestaña 2: Formatos Oficiales Normativos -->
     <div v-else-if="moduloTab === 'formatos'" class="space-y-6">
-      <FormatosView />
+      <FormatosView :modo-reporte="true" />
     </div>
   </div>
 </template>

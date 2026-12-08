@@ -15,6 +15,13 @@ import AppSelect from '../../components/ui/AppSelect.vue'
 import { useToast } from '../../composables/useToast.js'
 import { useAuthStore } from '../../stores/authStore.js'
 
+const props = defineProps({
+  modoReporte: {
+    type: Boolean,
+    default: false
+  }
+})
+
 const toast = useToast()
 const authStore = useAuthStore()
 
@@ -458,8 +465,8 @@ onMounted(() => {
       </div>
     </header>
 
-    <!-- Métricas Ejecutivas con Radial -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <!-- Métricas Ejecutivas con Radial (Ocultas en la vista embebida de Reportes) -->
+    <div v-if="!props.modoReporte" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <!-- Radial de Disponibilidad -->
       <div class="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs flex items-center gap-4">
         <div class="relative w-14 h-14 flex items-center justify-center shrink-0">
@@ -631,21 +638,23 @@ onMounted(() => {
                   {{ item.archivo }}
                 </span>
 
-                <!-- Badge Estado en Servidor -->
-                <span
-                  v-if="checkExists(item.archivo)"
-                  class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/40"
-                >
-                  <CheckCircle2 class="w-3 h-3" />
-                  Disponible en servidor
-                </span>
-                <span
-                  v-else
-                  class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-200/60 dark:border-amber-800/40"
-                >
-                  <AlertCircle class="w-3 h-3" />
-                  Pendiente de carga
-                </span>
+                <!-- Badge Estado en Servidor (Oculto en la vista embebida de Reportes) -->
+                <template v-if="!props.modoReporte">
+                  <span
+                    v-if="checkExists(item.archivo)"
+                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200/60 dark:border-emerald-800/40"
+                  >
+                    <CheckCircle2 class="w-3 h-3" />
+                    Disponible en servidor
+                  </span>
+                  <span
+                    v-else
+                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-200/60 dark:border-amber-800/40"
+                  >
+                    <AlertCircle class="w-3 h-3" />
+                    Pendiente de carga
+                  </span>
+                </template>
               </div>
             </div>
           </div>
