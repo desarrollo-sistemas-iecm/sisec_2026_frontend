@@ -6,10 +6,14 @@ import {
   ShieldCheck, AlertTriangle, Sparkles, CheckCircle2, ArrowDownToLine
 } from '@lucide/vue'
 import api from '../../services/api'
+import { useAuthStore } from '../../stores/authStore'
 import Swal from 'sweetalert2'
 import AppCard from '../../components/ui/AppCard.vue'
 import AppButton from '../../components/ui/AppButton.vue'
 import AppBadge from '../../components/ui/AppBadge.vue'
+
+const authStore = useAuthStore()
+const isSuperAdmin = computed(() => Number(authStore.user?.permiso || authStore.user?.idpermiso || authStore.user?.id_tipousuario || 0) === 3)
 
 const currentPath = ref('') // Root es '' que corresponde estrictamente a la carpeta 2027
 const entries = ref([])
@@ -110,7 +114,7 @@ const zipContextInfo = computed(() => {
       highlight: true
     }
   }
-  if (/(^|\/)AE-/i.test(norm)) {
+  if (/(^|\/)(F\d{4}-|AE-)/i.test(norm)) {
     const ae = norm.split('/').pop().toUpperCase()
     return {
       canZip: true,
@@ -304,6 +308,137 @@ const deleteFile = async (filepath) => {
   }
 }
 
+// Eliminar carpeta completa (solo Super Administrador)
+const deleteFolder = async (folderpath) => {
+  if (!isSuperAdmin.value) return
+  const folderName = folderpath.split('/').pop()
+  const { value: formValues } = await Swal.fire({
+    title: 'Eliminar Carpeta del Repositorio',
+    html: `
+      <div class="text-left space-y-3 text-sm py-2">
+        <p class="text-slate-600 dark:text-slate-300">
+          Estás a punto de eliminar permanentemente la carpeta y todo su contenido:
+          <span class="font-bold text-red-600 block mt-1 break-all">${folderName}</span>
+        </p>
+        <p class="text-xs text-slate-500">
+          La carpeta se volverá a crear automáticamente cuando se registren nuevas evidencias. Para confirmar, escribe <strong class="text-red-600">ELIMINAR</strong> en mayúsculas:
+        </p>
+        <input id="swal-folder-word" class="swal2-input !m-0 !w-full font-mono uppercase" placeholder="Escribe ELIMINAR" />
+        <p class="text-xs text-slate-500 mt-2">Motivo (opcional):</p>
+        <input id="swal-folder-motivo" class="swal2-input !m-0 !w-full text-xs" placeholder="Ej. Limpieza para regenerar con nuevo formato de folios..." />
+      </div>
+    `,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'Eliminar Carpeta',
+    cancelButtonText: 'Cancelar',
+    preConfirm: () => {
+      const word = document.getElementById('swal-folder-word')?.value?.trim()
+      const motivo = document.getElementById('swal-folder-motivo')?.value?.trim()
+      if (word !== 'ELIMINAR') {
+        Swal.showValidationMessage('Debes escribir la palabra exacta "ELIMINAR"')
+        return false
+      }
+      return { confirmationWord: word, motivo }
+    }
+  })
+
+  if (formValues) {
+    try {
+      const { data } = await api.post('/admin/archivos/delete-folder', {
+        folderpath,
+        confirmationWord: formValues.confirmationWord,
+        motivo: formValues.motivo
+      })
+      if (data.success) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Carpeta Eliminada',
+          text: data.message || 'La carpeta se eliminó y se registró en bitácora.',
+          confirmButtonColor: '#6B2D8B',
+          timer: 2200,
+          showConfirmButton: false
+        })
+        loadTree(currentPath.value)
+      }
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: error?.response?.data?.message || 'No se pudo eliminar la carpeta.',
+        confirmButtonColor: '#6B2D8B'
+      })
+    }
+  }
+}
+
+// Vaciar todas las subcarpetas visibles en el nivel actual (solo Super Administrador)
+const cleanAllFolders = async () => {
+  if (!isSuperAdmin.value || totalCarpetas.value === 0) return
+  const nivelLabel = currentPath.value ? `2027/${currentPath.value}` : 'Directorio Raíz'
+  const { value: formValues } = await Swal.fire({
+    title: 'Eliminar Todas las Carpetas',
+    html: `
+      <div class="text-left space-y-3 text-sm py-2">
+        <p class="text-slate-600 dark:text-slate-300">
+          Se eliminarán <strong class="text-red-600">${totalCarpetas.value} carpeta(s)</strong> dentro de <strong>${nivelLabel}</strong> junto con todos sus archivos.
+        </p>
+        <p class="text-xs text-slate-500">
+          Las carpetas se volverán a generar automáticamente con los nuevos folios y archivos. Escribe <strong class="text-red-600">ELIMINAR</strong> para confirmar:
+        </p>
+        <input id="swal-clean-word" class="swal2-input !m-0 !w-full font-mono uppercase" placeholder="Escribe ELIMINAR" />
+        <p class="text-xs text-slate-500 mt-2">Motivo (opcional):</p>
+        <input id="swal-clean-motivo" class="swal2-input !m-0 !w-full text-xs" placeholder="Ej. Limpieza general para regenerar expedientes..." />
+      </div>
+    `,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'Eliminar Todas',
+    cancelButtonText: 'Cancelar',
+    preConfirm: () => {
+      const word = document.getElementById('swal-clean-word')?.value?.trim()
+      const motivo = document.getElementById('swal-clean-motivo')?.value?.trim()
+      if (word !== 'ELIMINAR') {
+        Swal.showValidationMessage('Debes escribir la palabra exacta "ELIMINAR"')
+        return false
+      }
+      return { confirmationWord: word, motivo }
+    }
+  })
+
+  if (formValues) {
+    try {
+      const { data } = await api.post('/admin/archivos/clean-folders', {
+        parentFolder: currentPath.value,
+        confirmationWord: formValues.confirmationWord,
+        motivo: formValues.motivo
+      })
+      if (data.success) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Carpetas Eliminadas',
+          text: data.message,
+          confirmButtonColor: '#6B2D8B',
+          timer: 2400,
+          showConfirmButton: false
+        })
+        loadTree(currentPath.value)
+      }
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: error?.response?.data?.message || 'No se pudieron eliminar las carpetas.',
+        confirmButtonColor: '#6B2D8B'
+      })
+    }
+  }
+}
+
 // Reemplazar archivo
 const replaceFileInput = ref(null)
 const selectedFileToReplace = ref(null)
@@ -399,6 +534,19 @@ onMounted(() => {
         >
           <FolderArchive class="w-4 h-4 stroke-[2.2]" :class="compressingZip ? 'animate-bounce' : ''" />
           <span>{{ zipContextInfo.label }}</span>
+        </button>
+
+        <!-- Botón Eliminar todas las carpetas del nivel actual (solo Superadmin) -->
+        <button
+          v-if="isSuperAdmin && totalCarpetas > 0"
+          type="button"
+          @click="cleanAllFolders"
+          :disabled="loading"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-300 dark:border-red-800/70 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/50 text-xs font-bold text-red-700 dark:text-red-300 transition-colors cursor-pointer"
+          title="Eliminar todas las subcarpetas de este nivel (Solo Super Administrador)"
+        >
+          <Trash2 class="w-3.5 h-3.5" />
+          <span>Eliminar carpetas</span>
         </button>
 
         <!-- Botón Recargar -->
@@ -510,23 +658,37 @@ onMounted(() => {
           class="flex items-center justify-between p-3.5 hover:bg-purple-50/40 dark:hover:bg-purple-950/20 transition-colors group rounded-xl"
         >
           <!-- Si es Carpeta -->
-          <button
+          <div
             v-if="item.isDir"
-            type="button"
-            @click="goToFolder(item.name)"
-            class="flex items-center gap-3 text-left w-full cursor-pointer"
+            class="flex items-center justify-between w-full gap-2"
           >
-            <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-200/60 dark:border-amber-800/40 group-hover:scale-105 transition-transform">
-              <Folder class="w-5 h-5 fill-amber-500/20" />
-            </div>
-            <div class="truncate">
-              <span class="text-sm font-bold text-slate-900 dark:text-white block group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors truncate">
-                {{ item.name }}
-              </span>
-              <span class="text-[11px] text-slate-400 font-medium">Carpeta</span>
-            </div>
-            <ChevronRight class="w-4 h-4 text-slate-400 ml-auto mr-2 shrink-0 group-hover:translate-x-1 transition-transform" />
-          </button>
+            <button
+              type="button"
+              @click="goToFolder(item.name)"
+              class="flex items-center gap-3 text-left flex-1 min-w-0 cursor-pointer"
+            >
+              <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-200/60 dark:border-amber-800/40 group-hover:scale-105 transition-transform">
+                <Folder class="w-5 h-5 fill-amber-500/20" />
+              </div>
+              <div class="truncate">
+                <span class="text-sm font-bold text-slate-900 dark:text-white block group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors truncate">
+                  {{ item.name }}
+                </span>
+                <span class="text-[11px] text-slate-400 font-medium">Carpeta</span>
+              </div>
+              <ChevronRight class="w-4 h-4 text-slate-400 ml-auto mr-2 shrink-0 group-hover:translate-x-1 transition-transform" />
+            </button>
+
+            <button
+              v-if="isSuperAdmin"
+              type="button"
+              @click.stop="deleteFolder(item.path)"
+              class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors cursor-pointer shrink-0"
+              title="Eliminar carpeta permanentemente (Solo Super Administrador)"
+            >
+              <Trash2 class="w-4 h-4" />
+            </button>
+          </div>
 
           <!-- Si es Archivo -->
           <div v-else class="flex items-center justify-between w-full gap-4">
