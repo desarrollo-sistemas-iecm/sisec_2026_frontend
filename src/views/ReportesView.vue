@@ -127,7 +127,7 @@ const COLS_ACCIONES = [
   { key: 'folio_accion_educativa', label: 'Folio Oficial', cls: 'p-2.5 whitespace-nowrap' },
   { key: 'id_acciones_educativas', label: 'id_accion_educativa', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
   { key: 'id_distrito', label: 'Distrito', cls: 'p-2.5 whitespace-nowrap' },
-  { key: 'con_convenio_texto', label: 'Convenio', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
+  { key: 'con_convenio_texto', label: 'Convenio con Alcaldía', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
   { key: 'clave_accion', label: 'Clave', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
   { key: 'nombre_accion', label: 'Acción Educativa', cls: 'p-2.5 min-w-[220px] whitespace-nowrap' },
   { key: 'vertiente', label: 'Vertiente', cls: 'p-2.5 min-w-[140px] whitespace-nowrap' },
@@ -141,12 +141,12 @@ const COLS_ACCIONES = [
   { key: 'nombre_contacto', label: 'Contacto Enlace', cls: 'p-2.5 min-w-[150px] whitespace-nowrap' },
   { key: 'telefono_contacto', label: 'Teléfono Contacto', cls: 'p-2.5 whitespace-nowrap' },
   { key: 'num_personas_atender', label: 'Aforo Est.', cls: 'p-2.5 text-center whitespace-nowrap', center: true },
-  { key: 'nombre_cargo_persona_atendera', label: 'Personal Comisionado', cls: 'p-2.5 min-w-[180px] whitespace-nowrap' },
+  { key: 'nombre_cargo_persona_atendera', label: 'Persona que Atenderá', cls: 'p-2.5 min-w-[180px] whitespace-nowrap' },
   { key: 'modalidad_texto', label: 'Modalidad', cls: 'p-2.5 whitespace-nowrap' },
   { key: 'fecha_programada', label: 'Fecha Prog.', cls: 'p-2.5 whitespace-nowrap' },
   { key: 'fecha_realizacion', label: 'Fecha Real.', cls: 'p-2.5 whitespace-nowrap' },
-  { key: 'hora_programada', label: 'Hora Prog.', cls: 'p-2.5 whitespace-nowrap' },
-  { key: 'duracion_real', label: 'Duración Real', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'hora_inicio', label: 'Hora Inicio', cls: 'p-2.5 whitespace-nowrap' },
+  { key: 'hora_fin', label: 'Hora Fin', cls: 'p-2.5 whitespace-nowrap' },
   { key: 'estado_texto', label: 'Estado', cls: 'p-2.5 whitespace-nowrap' },
   // Mujeres
   { key: 'm_1', label: '0-5', cls: 'p-2 text-center text-pink-700 dark:text-pink-300 whitespace-nowrap', center: true },
@@ -190,8 +190,9 @@ const COLS_ACCIONES = [
   { key: 'total_pnd', label: 'Tot PND', cls: 'p-2 text-center font-black bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 whitespace-nowrap', center: true },
   // Total General + Expediente
   { key: 'total_general', label: 'Total', cls: 'p-2 text-center font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 whitespace-nowrap', center: true },
-  { key: 'tiene_registro', label: 'Reg.', cls: 'p-2 text-center whitespace-nowrap', center: true },
-  { key: 'tiene_foto', label: 'Foto', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'tiene_registro', label: 'Reg. (F1)', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'tiene_foto', label: 'Foto (EF)', cls: 'p-2 text-center whitespace-nowrap', center: true },
+  { key: 'tiene_encuestas_pdf', label: 'Enc. PDF (ES)', cls: 'p-2 text-center whitespace-nowrap', center: true },
   { key: 'total_encuestas_sistema', label: 'Enc. Sist.', cls: 'p-2 text-center whitespace-nowrap', center: true }
 ]
 
@@ -394,6 +395,11 @@ const getClaveStyle = (colorHex) => {
     backgroundColor: `#${hex}`,
     color: yiq >= 135 ? '#0f172a' : '#ffffff'
   }
+}
+
+const formatDistrito = (id) => {
+  const num = Number(id || 0)
+  return num === 0 ? 'CEN' : `DD${String(num).padStart(2, '0')}`
 }
 
 const getGeneroClass = (genero) => {
@@ -766,7 +772,7 @@ onMounted(() => {
               <th class="p-2.5 text-center bg-emerald-600 border-r border-emerald-700/60">
                 Total
               </th>
-              <th colspan="3" class="p-2.5 text-center bg-slate-700">
+              <th colspan="4" class="p-2.5 text-center bg-slate-700">
                 7. Expediente Digital
               </th>
             </tr>
@@ -810,7 +816,7 @@ onMounted(() => {
                 </span>
               </td>
               <td class="p-2.5 text-center font-mono font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.id_acciones_educativas }}</td>
-              <td class="p-2.5 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">DD{{ String(r.id_distrito).padStart(2, '0') }}</td>
+              <td class="p-2.5 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ formatDistrito(r.id_distrito) }}</td>
               <td class="p-2.5 text-center">
                 <span
                   class="px-2 py-0.5 rounded text-[10px] font-bold"
@@ -859,8 +865,8 @@ onMounted(() => {
               </td>
               <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.fecha_programada || '—' }}</td>
               <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.fecha_realizacion || '—' }}</td>
-              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.hora_programada || '—' }}</td>
-              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.duracion_real || '—' }}</td>
+              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.hora_inicio || r.hora_programada || '—' }}</td>
+              <td class="p-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ r.hora_fin || r.duracion_real || '—' }}</td>
               <td class="p-2.5">
                 <span
                   class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap"
@@ -918,11 +924,14 @@ onMounted(() => {
               <!-- Total -->
               <td class="p-2 text-center font-black bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">{{ r.total_general }}</td>
               <!-- Evidencias -->
-              <td class="p-2 text-center">
+              <td class="p-2 text-center" :title="r.archivo_registro || 'Sin archivo F1'">
                 <span :class="r.tiene_registro === 'SI' ? 'text-emerald-600 font-bold' : 'text-slate-300'">{{ r.tiene_registro }}</span>
               </td>
-              <td class="p-2 text-center">
+              <td class="p-2 text-center" :title="r.archivo_foto || 'Sin archivo EF'">
                 <span :class="r.tiene_foto === 'SI' ? 'text-emerald-600 font-bold' : 'text-slate-300'">{{ r.tiene_foto }}</span>
+              </td>
+              <td class="p-2 text-center" :title="r.archivo_encuestas_pdf || 'Sin archivo ES'">
+                <span :class="r.tiene_encuestas_pdf === 'SI' ? 'text-emerald-600 font-bold' : 'text-slate-300'">{{ r.tiene_encuestas_pdf }}</span>
               </td>
               <td class="p-2 text-center font-bold text-purple-700 dark:text-purple-300">
                 {{ r.total_encuestas_sistema }}
@@ -967,12 +976,12 @@ onMounted(() => {
               :key="r.id_encuestas"
               class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
             >
-              <td class="p-2.5 pl-3 font-mono font-bold text-[#6B2D8B] dark:text-purple-300">{{ r.folio_accion_educativa }}</td>
-              <td class="p-2.5 font-bold text-slate-700 dark:text-slate-300">DD{{ String(r.id_distrito).padStart(2, '0') }}</td>
+              <td class="p-2.5 pl-3 font-mono font-bold text-[#6B2D8B] dark:text-purple-300 whitespace-nowrap">{{ r.folio_accion_educativa }}</td>
+              <td class="p-2.5 font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ formatDistrito(r.id_distrito) }}</td>
               <td class="p-2.5 font-medium text-slate-800 dark:text-slate-200">{{ r.nombre_accion }}</td>
-              <td class="p-2.5 text-slate-500 font-mono">{{ r.fecha_accion }}</td>
-              <td class="p-2.5 font-mono font-bold text-blue-600 dark:text-blue-400">{{ r.folio_encuesta }}</td>
-              <td class="p-2 text-center font-mono text-slate-400">{{ r.consecutivo_encuesta }}</td>
+              <td class="p-2.5 text-slate-500 font-mono whitespace-nowrap">{{ r.fecha_accion }}</td>
+              <td class="p-2.5 font-mono font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">{{ r.folio_encuesta }}</td>
+              <td class="p-2 text-center font-mono text-slate-500 dark:text-slate-400">{{ String(r.consecutivo_encuesta || 1).padStart(3, '0') }}</td>
               <td class="p-2 text-center font-bold bg-slate-50/70 dark:bg-slate-800/40 text-slate-800 dark:text-slate-200 border-x border-slate-200/60 dark:border-white/5">{{ r.edad }}</td>
               <td class="p-2.5 text-center font-bold" :class="getGeneroClass(r.genero)">{{ r.genero }}</td>
               <td class="p-2.5 text-slate-500 font-mono">{{ r.fecha_registro }}</td>
