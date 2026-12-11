@@ -777,7 +777,7 @@ const actualizarAccion = async () => {
       </div>
 
       <!-- 2. TABLA DE POBLACIÓN BENEFICIADA (5 GÉNEROS X 6 EDADES) CON IDENTIDAD DE COLOR -->
-      <div class="bg-white dark:bg-iecm-dark-header p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs space-y-4">
+      <div class="bg-white dark:bg-iecm-dark-header p-3.5 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-[#6B2D8B] dark:text-purple-300">
             <div class="w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-950/70 text-[#6B2D8B] dark:text-purple-300 flex items-center justify-center shadow-xs">
@@ -805,15 +805,15 @@ const actualizarAccion = async () => {
           <table class="w-full text-xs text-left border-collapse">
             <thead class="bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-white/10">
               <tr>
-                <th class="p-3 pl-4 min-w-[170px] font-bold uppercase text-[11px] tracking-wider text-slate-700 dark:text-slate-300 bg-slate-200/60 dark:bg-slate-800/80 border-r border-slate-200 dark:border-white/10">
+                <th class="sticky left-0 z-10 p-2.5 sm:p-3 pl-3 sm:pl-4 min-w-[130px] sm:min-w-[165px] font-bold uppercase text-[11px] tracking-wider text-slate-700 dark:text-slate-300 bg-slate-200 dark:bg-slate-800 border-r border-slate-200 dark:border-white/10">
                   Género
                 </th>
                 <!-- Columnas de Grupos de Edad con color distintivo cubriendo toda la celda -->
-                <th v-for="e in gruposEdadList" :key="e.idx" class="p-2.5 text-center min-w-[125px] border-r text-[11px] font-bold leading-tight" :class="e.headerClass">
+                <th v-for="e in gruposEdadList" :key="e.idx" class="p-2 sm:p-2.5 text-center min-w-[84px] sm:min-w-[115px] border-r text-[11px] font-bold leading-tight" :class="e.headerClass">
                   <span class="hidden md:inline">{{ e.label }}</span>
                   <span class="md:hidden">{{ e.shortLabel }}</span>
                 </th>
-                <th class="p-3 text-center bg-purple-100/80 dark:bg-purple-950/60 text-[#6B2D8B] dark:text-purple-300 font-black text-[11px] uppercase tracking-wider min-w-[95px]">
+                <th class="p-2.5 sm:p-3 text-center bg-purple-100/80 dark:bg-purple-950/60 text-[#6B2D8B] dark:text-purple-300 font-black text-[11px] uppercase tracking-wider min-w-[78px] sm:min-w-[95px]">
                   Total Fila
                 </th>
               </tr>
@@ -821,34 +821,34 @@ const actualizarAccion = async () => {
             <tbody class="divide-y divide-slate-100 dark:divide-white/5">
               <tr v-for="g in generosList" :key="g.key" :class="[g.rowHover, 'transition-colors']">
                 <!-- Etiqueta de Género pintando toda la celda -->
-                <td class="p-2.5 pl-4 font-bold text-xs" :class="g.cellClass">
-                  <div class="flex items-center gap-2">
+                <td class="sticky left-0 z-10 p-2 sm:p-2.5 pl-3 sm:pl-4 font-bold text-xs border-r border-slate-200/80 dark:border-white/10" :class="g.cellClass">
+                  <div class="flex items-center gap-1.5 sm:gap-2">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs" :style="{ backgroundColor: g.dotColor }"></span>
                     <span class="font-bold tracking-tight">{{ g.label }}</span>
                   </div>
                 </td>
 
                 <!-- Inputs de conteo por edad -->
-                <td v-for="e in gruposEdadList" :key="e.idx" class="p-2 text-center border-r border-slate-100 dark:border-white/5">
+                <td v-for="e in gruposEdadList" :key="e.idx" class="p-1.5 sm:p-2 text-center border-r border-slate-100 dark:border-white/5">
                   <input
                     v-model.number="matriz[`G_${g.key}_${e.idx}`]"
                     type="number"
                     min="0"
                     :disabled="matrixReadOnlyComputed"
-                    class="w-20 px-2 py-1.5 text-center font-bold text-sm rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-xs"
+                    class="w-16 sm:w-20 px-1.5 sm:px-2 py-1.5 text-center font-bold text-sm rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-xs"
                     :class="e.focusRing"
                   />
                 </td>
 
                 <!-- Total por fila con fondo del género -->
-                <td class="p-2.5 text-center font-black text-sm" :class="g.totalClass">
+                <td class="p-2 sm:p-2.5 text-center font-black text-sm" :class="g.totalClass">
                   {{ totalesPorGenero[g.key] }}
                 </td>
               </tr>
             </tbody>
             <tfoot class="bg-slate-100/90 dark:bg-slate-800/90 font-extrabold border-t-2 border-slate-300 dark:border-white/20">
               <tr>
-                <td class="p-3 pl-4 text-slate-800 dark:text-slate-100 text-xs font-black uppercase tracking-wider border-r border-slate-200 dark:border-white/10 bg-slate-200/60 dark:bg-slate-800/80">
+                <td class="sticky left-0 z-10 p-2.5 sm:p-3 pl-3 sm:pl-4 text-slate-800 dark:text-slate-100 text-xs font-black uppercase tracking-wider border-r border-slate-200 dark:border-white/10 bg-slate-200 dark:bg-slate-800">
                   Total por Edad:
                 </td>
                 <!-- Totales por columna de edad con su color respectivo cubriendo toda la celda -->
@@ -1064,16 +1064,16 @@ const actualizarAccion = async () => {
 
     <!-- BOTONES DE ACCIÓN FOOTER -->
     <template #footer>
-      <div class="flex items-center justify-between w-full">
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full">
         <button
           type="button"
           @click="emit('close')"
-          class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 transition-all cursor-pointer shadow-xs"
+          class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 transition-all cursor-pointer shadow-xs text-center"
         >
           Cerrar
         </button>
 
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
           <!-- Si está Finalizada y editable por el usuario distrital: Botón ACTUALIZAR ACCIÓN -->
           <AppButton
             v-if="isEditFinalizada"
@@ -1146,7 +1146,7 @@ const actualizarAccion = async () => {
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0 pr-6">
+        <div class="flex items-center gap-2 shrink-0 pr-1 sm:pr-4">
           <button
             type="button"
             @click="abrirEnPestanaNueva"
@@ -1188,14 +1188,14 @@ const actualizarAccion = async () => {
     </div>
 
     <template #footer>
-      <div class="flex items-center justify-between w-full">
-        <div class="flex items-center gap-2 truncate max-w-md">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full">
+        <div class="flex items-center gap-2 truncate max-w-full sm:max-w-md">
           <CheckCircle class="w-4 h-4 text-emerald-500 shrink-0" />
           <span class="text-xs text-slate-600 dark:text-slate-400 font-mono truncate">
             {{ visorData?.nombre }}
           </span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             @click="descargarArchivoVisor"

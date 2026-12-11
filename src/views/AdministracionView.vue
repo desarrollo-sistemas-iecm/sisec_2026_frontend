@@ -27,16 +27,16 @@ const visibleTabs = computed(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="flex border-b border-slate-200 dark:border-white/10 gap-6 overflow-x-auto pb-1">
+  <div class="space-y-4 sm:space-y-6">
+    <div class="flex border-b border-slate-200 dark:border-white/10 gap-3 sm:gap-5 lg:gap-6 overflow-x-auto pb-1 -mx-1 px-1">
       <router-link 
         v-for="tab in visibleTabs" 
         :key="tab.path" 
         :to="tab.path"
-        class="flex items-center gap-2 pb-3 border-b-2 transition-colors whitespace-nowrap text-sm font-medium"
+        class="flex items-center gap-1.5 sm:gap-2 pb-2.5 sm:pb-3 border-b-2 transition-colors whitespace-nowrap shrink-0 text-xs sm:text-sm font-medium"
         :class="route.path === tab.path ? 'border-iecm-morado text-iecm-morado dark:text-purple-400 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200'"
       >
-        <component :is="tab.icon" class="w-4 h-4" />
+        <component :is="tab.icon" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
         {{ tab.name }}
       </router-link>
     </div>

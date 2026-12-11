@@ -422,31 +422,31 @@ onMounted(() => {
 <template>
   <div ref="vistaRef" class="space-y-6">
     <!-- Navegación Superior de Pestañas: Reportes Estadísticos vs Formatos Normativos -->
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-white/10">
-      <div class="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-white/10">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 pb-2 border-b border-slate-200 dark:border-white/10">
+      <div class="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-white/10 overflow-x-auto max-w-full">
         <button
           type="button"
           @click="moduloTab = 'reportes'"
-          class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer"
+          class="flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
           :class="moduloTab === 'reportes'
             ? 'bg-[#6B2D8B] text-white shadow-md shadow-purple-900/25'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
         >
-          <FileSpreadsheet class="w-4 h-4" />
+          <FileSpreadsheet class="w-4 h-4 shrink-0" />
           <span>Reportes y Estadísticas</span>
         </button>
 
         <button
           type="button"
           @click="moduloTab = 'formatos'"
-          class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer"
+          class="flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
           :class="moduloTab === 'formatos'
             ? 'bg-[#6B2D8B] text-white shadow-md shadow-purple-900/25'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
         >
-          <FileText class="w-4 h-4" />
+          <FileText class="w-4 h-4 shrink-0" />
           <span>Formatos y Documentos Oficiales</span>
-          <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/20">
+          <span class="hidden sm:inline-block text-[10px] font-black px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/20">
             Descargas
           </span>
         </button>
@@ -581,7 +581,7 @@ onMounted(() => {
           </div>
 
           <!-- Botones de Acción -->
-          <div class="flex items-end gap-2">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 sm:col-span-2 lg:col-span-1">
             <AppButton
               variant="primary"
               size="md"
@@ -612,7 +612,7 @@ onMounted(() => {
     <div
       v-if="reporteData"
       class="grid gap-3"
-      :class="tipoSeleccionado === 'encuestas' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-7' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'"
+      :class="tipoSeleccionado === 'encuestas' ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7' : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-6'"
     >
       <!-- KPIs para Acciones Educativas -->
       <template v-if="tipoSeleccionado === 'acciones_educativas'">

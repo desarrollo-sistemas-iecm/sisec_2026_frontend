@@ -73,12 +73,12 @@ const handleBackdropClick = () => {
     >
       <div
         v-if="isVisible"
-        class="fixed inset-0 flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-md overflow-y-auto"
+        class="fixed inset-0 flex items-center justify-center p-2 sm:p-5 md:p-6 bg-slate-950/70 backdrop-blur-md overflow-y-auto"
         :class="props.zIndex || 'z-50'"
         @click.self="handleBackdropClick"
       >
         <div
-          class="modal-crystal w-full flex flex-col rounded-3xl overflow-hidden my-auto max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3rem)] transition-all relative"
+          class="modal-crystal w-full flex flex-col rounded-2xl sm:rounded-3xl overflow-hidden my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-3rem)] transition-all relative"
           :class="computedMaxWidth"
         >
           <!-- Borde biselado superior sutil de cristal líquido -->
@@ -100,11 +100,11 @@ const handleBackdropClick = () => {
           <!-- HEADER: Cristalino, moderno y limpio -->
           <div
             v-if="$slots.header || props.title"
-            class="modal-crystal-header text-slate-900 dark:text-white px-6 py-4 flex items-center justify-between shrink-0"
+            class="modal-crystal-header text-slate-900 dark:text-white px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between gap-2 shrink-0"
           >
-            <div class="flex-1 min-w-0 pr-4">
+            <div class="flex-1 min-w-0 pr-2 sm:pr-4">
               <slot name="header">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white truncate">{{ props.title }}</h3>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">{{ props.title }}</h3>
               </slot>
             </div>
 
@@ -122,14 +122,14 @@ const handleBackdropClick = () => {
           </div>
 
           <!-- BODY CON SCROLLBAR ELEGANTE Y RESPONSIVA -->
-          <div class="flex-1 overflow-y-auto p-5 sm:p-6 md:p-8 space-y-6 scrollbar-thin scrollbar-thumb-purple-200 dark:scrollbar-thumb-purple-900/40">
+          <div class="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6 scrollbar-thin scrollbar-thumb-purple-200 dark:scrollbar-thumb-purple-900/40">
             <slot />
           </div>
 
           <!-- FOOTER: Cristalino pinned al fondo con slot #footer -->
           <div
             v-if="$slots.footer"
-            class="modal-crystal-footer px-6 py-4 shrink-0 flex items-center justify-between gap-4"
+            class="modal-crystal-footer px-4 py-3 sm:px-6 sm:py-4 shrink-0 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4"
           >
             <slot name="footer" />
           </div>

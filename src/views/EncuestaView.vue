@@ -230,9 +230,9 @@ watch(selectedDistrito, () => {
         </div>
 
         <!-- Cards KPI Modernos de Alto Impacto para Encuestas -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 shrink-0 self-start lg:self-auto">
+        <div class="w-full lg:w-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5 shrink-0">
           <!-- Card 1: Total de encuestas contestadas -->
-          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-md transition-all duration-200 min-w-[210px] group">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs hover:shadow-md transition-all duration-200 sm:min-w-[200px] group">
             <div class="flex items-center justify-between gap-2 mb-2">
               <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-[#6B2D8B] dark:text-purple-300 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs shrink-0">
                 <ClipboardList class="w-4 h-4" />
@@ -252,7 +252,7 @@ watch(selectedDistrito, () => {
           </div>
 
           <!-- Card 2: Encuestas con folio asignado -->
-          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs hover:shadow-md transition-all duration-200 min-w-[210px] group">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs hover:shadow-md transition-all duration-200 sm:min-w-[200px] group">
             <div class="flex items-center justify-between gap-2 mb-2">
               <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform shadow-2xs shrink-0">
                 <CheckCircle2 class="w-4 h-4" />

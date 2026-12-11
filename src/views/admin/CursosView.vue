@@ -508,7 +508,7 @@ onMounted(() => {
 
       <!-- Tabla de Acciones Educativas -->
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
+        <table class="w-full min-w-[740px] text-left text-sm text-slate-600 dark:text-slate-300">
           <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs font-bold uppercase text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th class="w-12 px-4 py-3 text-center">#</th>

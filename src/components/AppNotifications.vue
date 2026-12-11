@@ -202,8 +202,8 @@ const formatDate = (dateString) => {
     >
       <div 
         v-if="showDropdown" 
-        style="position: fixed !important; top: 70px; right: 20px; z-index: 9999;"
-        class="w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[calc(100vh-90px)] border border-purple-200/70 dark:border-purple-900/70 bg-white/95 dark:bg-[#140c24]/95 backdrop-blur-xl"
+        style="position: fixed !important; top: 68px; z-index: 9999;"
+        class="right-3 sm:right-5 w-[calc(100vw-1.5rem)] sm:w-96 max-w-96 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-84px)] border border-purple-200/70 dark:border-purple-900/70 bg-white/95 dark:bg-[#140c24]/95 backdrop-blur-xl"
         @click.stop
       >
         <!-- Header del dropdown con botón X de cierre -->
@@ -270,7 +270,7 @@ const formatDate = (dateString) => {
               <span v-if="!notif.leida" class="w-2 h-2 rounded-full bg-[#6B2D8B]"></span>
               <button 
                 @click.stop="dismissSingle(notif.id)"
-                class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-all cursor-pointer"
+                class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-all cursor-pointer"
                 title="Descartar notificación"
               >
                 <X class="w-3.5 h-3.5" />

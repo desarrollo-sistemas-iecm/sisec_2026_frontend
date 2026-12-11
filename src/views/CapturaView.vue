@@ -650,21 +650,21 @@ watch(page, () => {
     </div>
 
     <!-- Grid de Métricas / Contadores Ejecutivos Interactivos -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5">
       <!-- 1. Total -->
       <button
         type="button"
         @click="filterByStatus('')"
-        class="text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md"
+        class="text-left p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md"
         :class="statusFilter === '' 
           ? 'bg-purple-50/80 dark:bg-purple-950/40 border-purple-300 dark:border-purple-700 ring-2 ring-purple-600/30' 
           : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-800'"
       >
-        <div class="flex items-center justify-between mb-2">
-          <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <Layers class="w-5 h-5" />
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+            <Layers class="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 bg-purple-100/60 dark:bg-purple-950/60 px-2.5 py-0.5 rounded-full">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 bg-purple-100/60 dark:bg-purple-950/60 px-2 sm:px-2.5 py-0.5 rounded-full">
             Total
           </span>
         </div>
@@ -682,17 +682,17 @@ watch(page, () => {
       <button
         type="button"
         @click="filterByStatus('1')"
-        class="text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md relative overflow-hidden"
+        class="text-left p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md relative overflow-hidden"
         :class="statusFilter === '1' 
           ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600 ring-2 ring-amber-500/40' 
           : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-800'"
       >
-        <div class="flex items-center justify-between mb-2">
-          <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <Clock class="w-5 h-5" />
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+            <Clock class="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span class="relative flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/70 px-2.5 py-0.5 rounded-full">
-            <span v-if="stats.sinCapturar > 0" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span class="relative flex items-center gap-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/70 px-2 sm:px-2.5 py-0.5 rounded-full">
+            <span v-if="stats.sinCapturar > 0" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 animate-pulse"></span>
             Sin capturar
           </span>
         </div>
@@ -710,16 +710,16 @@ watch(page, () => {
       <button
         type="button"
         @click="filterByStatus('2')"
-        class="text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md"
+        class="text-left p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md"
         :class="statusFilter === '2' 
           ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-400 dark:border-blue-600 ring-2 ring-blue-500/40' 
           : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800'"
       >
-        <div class="flex items-center justify-between mb-2">
-          <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <FileText class="w-5 h-5" />
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+            <FileText class="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-950/70 px-2.5 py-0.5 rounded-full">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-950/70 px-2 sm:px-2.5 py-0.5 rounded-full">
             Capturada
           </span>
         </div>
@@ -737,16 +737,16 @@ watch(page, () => {
       <button
         type="button"
         @click="filterByStatus('3')"
-        class="text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md"
+        class="text-left p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md"
         :class="statusFilter === '3' 
           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 ring-2 ring-emerald-500/40' 
           : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-800'"
       >
-        <div class="flex items-center justify-between mb-2">
-          <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <ShieldCheck class="w-5 h-5" />
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+            <ShieldCheck class="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/70 px-2.5 py-0.5 rounded-full">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/70 px-2 sm:px-2.5 py-0.5 rounded-full">
             Finalizada
           </span>
         </div>
@@ -764,16 +764,16 @@ watch(page, () => {
       <button
         type="button"
         @click="filterByStatus('4')"
-        class="text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md col-span-2 sm:col-span-1"
+        class="text-left p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer group shadow-xs hover:shadow-md col-span-2 sm:col-span-1"
         :class="statusFilter === '4' 
           ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 ring-2 ring-rose-500/40' 
           : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-rose-300 dark:hover:border-rose-800'"
       >
-        <div class="flex items-center justify-between mb-2">
-          <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-            <XCircle class="w-5 h-5" />
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+            <XCircle class="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 bg-rose-100/70 dark:bg-rose-950/70 px-2.5 py-0.5 rounded-full">
+          <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 bg-rose-100/70 dark:bg-rose-950/70 px-2 sm:px-2.5 py-0.5 rounded-full">
             Canceladas
           </span>
         </div>
@@ -809,8 +809,8 @@ watch(page, () => {
             </button>
           </div>
 
-          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-5 items-end">
-            <div :class="isAdmin || isSuperAdmin ? 'lg:col-span-1' : 'lg:col-span-2'">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4 items-end">
+            <div :class="isAdmin || isSuperAdmin ? 'sm:col-span-2 xl:col-span-1' : 'sm:col-span-2 xl:col-span-2'">
               <AppInput
                 v-model="search"
                 placeholder="Folio, institución, acción..."

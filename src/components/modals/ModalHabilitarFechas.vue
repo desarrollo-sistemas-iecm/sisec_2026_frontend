@@ -221,7 +221,7 @@ const onSubmit = async () => {
         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
           Módulo a Habilitar
         </label>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
             type="button"
             @click="modulo = 'ambos'"
@@ -251,13 +251,13 @@ const onSubmit = async () => {
 
       <!-- Paso 1: Selección de Actividades (Mes Completo vs Ciertos Días) -->
       <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-white/10 space-y-3">
-        <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-white/5">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-            <CalendarDays class="w-4 h-4 text-iecm-morado" />
+            <CalendarDays class="w-4 h-4 text-iecm-morado shrink-0" />
             1. ¿Qué periodo de actividades deseas autorizar?
           </span>
           <!-- Selector tipo tabs -->
-          <div class="flex p-0.5 bg-slate-200 dark:bg-slate-900 rounded-lg text-xs">
+          <div class="flex p-0.5 bg-slate-200 dark:bg-slate-900 rounded-lg text-xs self-start sm:self-auto shrink-0">
             <button
               type="button"
               @click="modalidad = 'mes_completo'"
@@ -278,7 +278,7 @@ const onSubmit = async () => {
         </div>
 
         <!-- Opción A: Mes Completo -->
-        <div v-if="modalidad === 'mes_completo'" class="grid grid-cols-2 gap-3 pt-1">
+        <div v-if="modalidad === 'mes_completo'" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mes</label>
             <select
@@ -298,13 +298,13 @@ const onSubmit = async () => {
               class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white font-medium"
             />
           </div>
-          <div class="col-span-2 text-xs text-iecm-morado dark:text-iecm-morado-300 font-semibold bg-purple-50 dark:bg-iecm-morado-950/30 p-2.5 rounded-lg border border-iecm-morado/15">
+          <div class="sm:col-span-2 text-xs text-iecm-morado dark:text-iecm-morado-300 font-semibold bg-purple-50 dark:bg-iecm-morado-950/30 p-2.5 rounded-lg border border-iecm-morado/15">
             ✓ Autorizará registrar y editar actividades del: <strong>{{ fechasEfectivas.inicio }}</strong> al <strong>{{ fechasEfectivas.fin }}</strong>.
           </div>
         </div>
 
         <!-- Opción B: Ciertos Días (Rango Específico) -->
-        <div v-else class="grid grid-cols-2 gap-3 pt-1">
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div>
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Fecha Inicio de Actividades</label>
             <input
@@ -321,7 +321,7 @@ const onSubmit = async () => {
               class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white font-medium"
             />
           </div>
-          <div class="col-span-2 text-xs text-slate-500 dark:text-slate-400">
+          <div class="sm:col-span-2 text-xs text-slate-500 dark:text-slate-400">
             Solo se permitirán actividades cuya fecha esté dentro de este rango autorizado.
           </div>
         </div>

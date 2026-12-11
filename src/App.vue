@@ -24,7 +24,7 @@ themeStore.applyTheme()
       <AppNavbar v-if="!isAuthRoute" />
       
       <!-- Área principal -->
-      <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden bg-white dark:bg-slate-950">
+      <main class="flex-1 p-3 sm:p-5 md:p-6 lg:p-8 pb-20 sm:pb-8 overflow-x-hidden bg-white dark:bg-slate-950">
         <router-view v-slot="{ Component, route }">
           <transition name="vista" mode="out-in">
             <component :is="Component" :key="route.path" />

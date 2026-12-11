@@ -17,18 +17,18 @@ const currentRouteName = computed(() => {
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-iecm-gris-200 bg-white/95 backdrop-blur-md px-6 shadow-[0_1px_4px_0_rgba(107,45,139,0.05)] lg:px-8 pl-16 lg:pl-8 dark:bg-iecm-dark-card/95 dark:border-iecm-dark-border dark:text-iecm-dark-text transition-colors duration-200">
+  <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-iecm-gris-200 bg-white/95 backdrop-blur-md px-3 sm:px-6 shadow-[0_1px_4px_0_rgba(107,45,139,0.05)] lg:px-8 pl-14 sm:pl-16 lg:pl-8 dark:bg-iecm-dark-card/95 dark:border-iecm-dark-border dark:text-iecm-dark-text transition-colors duration-200">
     
     <!-- Breadcrumbs -->
-    <div class="flex items-center gap-2 text-sm text-iecm-texto-suave dark:text-iecm-dark-text-muted">
+    <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-iecm-texto-suave dark:text-iecm-dark-text-muted min-w-0 flex-1 overflow-hidden">
       <!-- REEMPLAZAR: colocar logo-iecm-isotipo.png aquí si se desea un mini logo -->
-      <span class="font-medium text-iecm-morado dark:text-iecm-morado-300">SISEAEEC</span>
-      <ChevronRight class="w-4 h-4 text-iecm-texto-muted dark:text-slate-500" />
-      <span class="font-semibold text-iecm-texto dark:text-white">{{ currentRouteName }}</span>
+      <span class="font-semibold text-iecm-morado dark:text-iecm-morado-300 shrink-0">SISEAEEC</span>
+      <ChevronRight class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-iecm-texto-muted dark:text-slate-500 shrink-0" />
+      <span class="font-semibold text-iecm-texto dark:text-white truncate">{{ currentRouteName }}</span>
     </div>
 
     <!-- Acciones Topbar -->
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
       <!-- Botón de Alternar Tema -->
       <button 
         @click="themeStore.toggleTheme"

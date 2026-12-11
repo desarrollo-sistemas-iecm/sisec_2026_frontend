@@ -448,14 +448,14 @@ onUnmounted(() => {
 
 <template>
   <div class="space-y-6">
-    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-      <div class="flex items-center gap-4">
-        <div class="p-3 bg-iecm-morado-100 dark:bg-iecm-morado-950/30 text-iecm-morado-700 dark:text-iecm-morado-300 rounded-xl">
-          <Users class="w-6 h-6" />
+    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 sm:mb-8">
+      <div class="flex items-center gap-3 sm:gap-4">
+        <div class="p-2.5 sm:p-3 bg-iecm-morado-100 dark:bg-iecm-morado-950/30 text-iecm-morado-700 dark:text-iecm-morado-300 rounded-xl shrink-0">
+          <Users class="w-5 h-5 sm:w-6 sm:h-6" />
         </div>
         <div>
-          <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Gestión de Usuarios</h1>
-          <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Administra los accesos y permisos del sistema.</p>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Gestión de Usuarios</h1>
+          <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-0.5 sm:mt-1">Administra los accesos y permisos del sistema.</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
@@ -519,7 +519,7 @@ onUnmounted(() => {
             :required="Boolean(form.password || !isEditing)" 
           />
         </div>
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-white/5">
+        <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-100 dark:border-white/5">
           <AppButton type="button" variant="outline" @click="resetForm">Cancelar</AppButton>
           <AppButton type="submit" variant="primary" :loading="saving">Guardar Usuario</AppButton>
         </div>
@@ -533,7 +533,7 @@ onUnmounted(() => {
           Resumen de Conexiones
         </h3>
       </template>
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-10 sm:gap-16 py-4">
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-16 py-4">
         
         <!-- Radial Conectados -->
         <div class="flex flex-col items-center">
