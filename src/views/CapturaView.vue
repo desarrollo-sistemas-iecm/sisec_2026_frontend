@@ -550,7 +550,7 @@ watch(page, () => {
       <nav class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
         <span>Educación Cívica</span>
         <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
-        <span>SISEC Institucional</span>
+        <span>SISEAEEC Institucional</span>
         <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
         <span class="font-semibold text-slate-800 dark:text-slate-200">Captura y Seguimiento</span>
       </nav>

@@ -328,7 +328,7 @@ const descargarExcel = async () => {
     if (tipoSeleccionado.value === 'encuestas') nombreReporte = 'Encuestas_Satisfaccion'
     if (tipoSeleccionado.value === 'historico') nombreReporte = 'Historico_Talleres_Intervenciones'
 
-    a.download = `SISEC_${nombreReporte}_${hoy}.xlsx`
+    a.download = `SISEAEEC_${nombreReporte}_${hoy}.xlsx`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)

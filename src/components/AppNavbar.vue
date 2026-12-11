@@ -22,7 +22,7 @@ const currentRouteName = computed(() => {
     <!-- Breadcrumbs -->
     <div class="flex items-center gap-2 text-sm text-iecm-texto-suave dark:text-iecm-dark-text-muted">
       <!-- REEMPLAZAR: colocar logo-iecm-isotipo.png aquí si se desea un mini logo -->
-      <span class="font-medium text-iecm-morado dark:text-iecm-morado-300">SISEC CC</span>
+      <span class="font-medium text-iecm-morado dark:text-iecm-morado-300">SISEAEEC</span>
       <ChevronRight class="w-4 h-4 text-iecm-texto-muted dark:text-slate-500" />
       <span class="font-semibold text-iecm-texto dark:text-white">{{ currentRouteName }}</span>
     </div>
