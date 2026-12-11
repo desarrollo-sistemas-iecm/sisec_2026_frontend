@@ -982,12 +982,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="space-y-8 pb-10">
+  <div class="space-y-6 sm:space-y-8 pb-6 sm:pb-10">
     <!-- Encabezado con Indicador de Sockets en Vivo -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-3 flex-wrap">
-          <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight dark:text-white flex items-center gap-3">
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight dark:text-white flex items-center gap-2 sm:gap-3 break-words">
             <span>Bienvenido, {{ authStore.user?.nombre || authStore.user?.usuario || 'Usuario' }}</span>
           </h1>
           <span
@@ -1100,12 +1100,12 @@ onUnmounted(() => {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         
         <!-- Meta Anual Segmentada en Bloques -->
-        <div class="lg:col-span-8 rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-6 flex flex-col justify-between">
+        <div class="lg:col-span-8 rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-4 sm:p-6 flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
-              <div class="flex items-center gap-2">
-                <Target class="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                <h2 class="text-base font-bold text-slate-900 dark:text-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+              <div class="flex flex-wrap items-center gap-2">
+                <Target class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                   {{ isDistrital ? 'Avance Anual del Distrito' : 'Avance de la Meta Anual' }}
                 </h2>
                 <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
@@ -1157,7 +1157,7 @@ onUnmounted(() => {
               v-if="isDistrital"
               class="mb-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-purple-900/40 space-y-1.5"
             >
-              <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                 <span class="font-bold text-slate-700 dark:text-slate-200">
                   Meta Anual Institucional (33 Distritos)
                 </span>
@@ -1188,9 +1188,9 @@ onUnmounted(() => {
         </div>
 
         <!-- Medidor Semicircular de Meta (180°) -->
-        <div class="lg:col-span-4 rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-6 flex flex-col justify-between">
-          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Porcentaje de Cumplimiento</h2>
+        <div class="lg:col-span-4 rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-4 sm:p-6 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Porcentaje de Cumplimiento</h2>
             <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
               {{ isDistrital ? `DD${String(userDistrito).padStart(2, '0')} · Anual` : 'Meta Anual' }}
             </span>
@@ -1198,7 +1198,7 @@ onUnmounted(() => {
 
           <!-- Arco Semicircular SVG con porcentaje central -->
           <div class="relative flex flex-col items-center justify-center my-auto pt-4">
-            <svg class="w-56 h-32" viewBox="0 0 200 115">
+            <svg class="w-48 sm:w-56 h-28 sm:h-32 max-w-full" viewBox="0 0 200 115">
               <defs>
                 <linearGradient id="semiCircleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stop-color="#818CF8" />
@@ -1250,7 +1250,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Fila Inferior: Barras Horizontales por Mes con Filtro Distrital -->
-      <div class="rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-6 space-y-4">
+      <div class="rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-4 sm:p-6 space-y-4">
         
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
           <div>
@@ -1287,7 +1287,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Leyenda Institucional -->
-        <div class="flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-[#6366F1]"></span>
             <span>Acciones Finalizadas</span>
@@ -1299,16 +1299,18 @@ onUnmounted(() => {
         </div>
 
         <!-- Canvas Horizontal -->
-        <div class="h-[320px] w-full pt-1">
-          <Bar
-            v-if="!isMetasLoading"
-            :key="`barchart4-${themeStore.isDark}-${filterDistritoMetas}`"
-            :data="barChart4Data"
-            :options="barChart4Options"
-          />
-          <div v-else class="h-full flex flex-col items-center justify-center text-slate-400">
-            <RefreshCw class="w-8 h-8 animate-spin opacity-40 text-indigo-600" />
-            <p class="text-xs mt-2 font-medium">Actualizando cálculo mensual...</p>
+        <div class="overflow-x-auto custom-scrollbar">
+          <div class="h-[280px] sm:h-[320px] min-w-[460px] sm:min-w-0 w-full pt-1">
+            <Bar
+              v-if="!isMetasLoading"
+              :key="`barchart4-${themeStore.isDark}-${filterDistritoMetas}`"
+              :data="barChart4Data"
+              :options="barChart4Options"
+            />
+            <div v-else class="h-full flex flex-col items-center justify-center text-slate-400">
+              <RefreshCw class="w-8 h-8 animate-spin opacity-40 text-indigo-600" />
+              <p class="text-xs mt-2 font-medium">Actualizando cálculo mensual...</p>
+            </div>
           </div>
         </div>
 
@@ -1318,7 +1320,7 @@ onUnmounted(() => {
 
     <!-- SECCIÓN: GRÁFICA DE AVANCE POR DISTRITO TERRITORIAL (EN VIVO) -->
     <section v-if="isAdministrador" class="space-y-3">
-      <div class="rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-6 space-y-5">
+      <div class="rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-4 sm:p-6 space-y-5">
         
         <!-- Cabecera de la Gráfica y Controles -->
         <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
@@ -1364,12 +1366,12 @@ onUnmounted(() => {
             </div>
 
             <!-- Vista de Distritos -->
-            <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto max-w-full">
               <button
                 type="button"
                 @click="chartFilter = 'todos'"
                 :class="[
-                  'px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer',
+                  'px-2.5 sm:px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap',
                   chartFilter === 'todos' 
                     ? 'bg-white dark:bg-[#6B2D8B] text-slate-900 dark:text-white shadow-xs' 
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1435,16 +1437,18 @@ onUnmounted(() => {
         </div>
 
         <!-- Contenedor del Lienzo de la Gráfica -->
-        <div class="h-[380px] w-full pt-2">
-          <Bar 
-            v-if="!isLoading && chartData.labels?.length > 0" 
-            :key="`${themeStore.isDark}-${chartFilter}-${filterAnio}-${filterMes}`" 
-            :data="chartData" 
-            :options="chartOptions" 
-          />
-          <div v-else class="h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
-            <BarChart2 class="w-12 h-12 mb-3 opacity-30 animate-pulse text-[#6B2D8B]" />
-            <p class="text-sm font-medium">Calculando métricas distritales en tiempo real...</p>
+        <div class="overflow-x-auto custom-scrollbar">
+          <div class="h-[300px] sm:h-[380px] min-w-[640px] md:min-w-0 w-full pt-2">
+            <Bar 
+              v-if="!isLoading && chartData.labels?.length > 0" 
+              :key="`${themeStore.isDark}-${chartFilter}-${filterAnio}-${filterMes}`" 
+              :data="chartData" 
+              :options="chartOptions" 
+            />
+            <div v-else class="h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
+              <BarChart2 class="w-12 h-12 mb-3 opacity-30 animate-pulse text-[#6B2D8B]" />
+              <p class="text-sm font-medium">Calculando métricas distritales en tiempo real...</p>
+            </div>
           </div>
         </div>
       </div>
@@ -1452,7 +1456,7 @@ onUnmounted(() => {
 
     <!-- SECCIÓN: GRÁFICA DE ENCUESTAS RESPONDIDAS POR DISTRITO TERRITORIAL (EN VIVO) -->
     <section v-if="isAdministrador" class="space-y-3">
-      <div class="rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-6 space-y-5">
+      <div class="rounded-2xl bg-white/95 dark:bg-[#120a1f]/90 border border-slate-200/80 dark:border-purple-900/40 shadow-xl shadow-purple-900/5 p-4 sm:p-6 space-y-5">
         
         <!-- Cabecera de la Gráfica y Controles -->
         <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
@@ -1498,12 +1502,12 @@ onUnmounted(() => {
             </div>
 
             <!-- Vista de Distritos -->
-            <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto max-w-full">
               <button
                 type="button"
                 @click="chartFilterEncuestas = 'todos'"
                 :class="[
-                  'px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer',
+                  'px-2.5 sm:px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap',
                   chartFilterEncuestas === 'todos' 
                     ? 'bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-xs' 
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1570,7 +1574,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Leyenda Institucional -->
-        <div class="flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 pt-1">
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300 pt-1">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>
             <span>Acciones con Encuestas Respondidas</span>
@@ -1582,16 +1586,18 @@ onUnmounted(() => {
         </div>
 
         <!-- Contenedor del Lienzo de la Gráfica -->
-        <div class="h-[380px] w-full pt-2">
-          <Bar 
-            v-if="!isEncuestasLoading && chartEncuestasData.labels?.length > 0" 
-            :key="`chart-encuestas-${themeStore.isDark}-${chartFilterEncuestas}-${filterAnioEncuestas}-${filterMesEncuestas}`" 
-            :data="chartEncuestasData" 
-            :options="chartEncuestasOptions" 
-          />
-          <div v-else class="h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
-            <ClipboardList class="w-12 h-12 mb-3 opacity-30 animate-pulse text-indigo-600" />
-            <p class="text-sm font-medium">Calculando encuestas distritales en tiempo real...</p>
+        <div class="overflow-x-auto custom-scrollbar">
+          <div class="h-[300px] sm:h-[380px] min-w-[640px] md:min-w-0 w-full pt-2">
+            <Bar 
+              v-if="!isEncuestasLoading && chartEncuestasData.labels?.length > 0" 
+              :key="`chart-encuestas-${themeStore.isDark}-${chartFilterEncuestas}-${filterAnioEncuestas}-${filterMesEncuestas}`" 
+              :data="chartEncuestasData" 
+              :options="chartEncuestasOptions" 
+            />
+            <div v-else class="h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
+              <ClipboardList class="w-12 h-12 mb-3 opacity-30 animate-pulse text-indigo-600" />
+              <p class="text-sm font-medium">Calculando encuestas distritales en tiempo real...</p>
+            </div>
           </div>
         </div>
       </div>

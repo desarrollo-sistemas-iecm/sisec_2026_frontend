@@ -171,16 +171,16 @@ function handleEntrar() {
       '-=0.65'
     )
   } else {
-    // En móviles / tabletas: transición vertical sutil
-    if (btnEntrarRef.value) {
-      tl.to(btnEntrarRef.value, { opacity: 0, duration: 0.2 })
-    }
-    tl.to(heroBlockRef.value, { opacity: 0, y: -20, duration: 0.35, ease: 'power2.in' })
-    tl.fromTo(
-      loginColRef.value,
-      { opacity: 0, y: 30, pointerEvents: 'none' },
-      { opacity: 1, y: 0, pointerEvents: 'auto', duration: 0.5, ease: 'power3.out' }
-    )
+    // En móviles / tabletas: mostrar formulario de inmediato en pantalla
+    nextTick(() => {
+      if (loginColRef.value) {
+        gsap.fromTo(
+          loginColRef.value,
+          { opacity: 0, y: 20, pointerEvents: 'none' },
+          { opacity: 1, y: 0, pointerEvents: 'auto', duration: 0.4, ease: 'power3.out' }
+        )
+      }
+    })
   }
 }
 
@@ -229,19 +229,27 @@ function handleVolver() {
       )
     }
   } else {
-    // Móviles
-    tl.to(loginColRef.value, { opacity: 0, y: 30, duration: 0.35, ease: 'power2.in' })
-    tl.to(heroBlockRef.value, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' })
-    if (btnEntrarRef.value) {
-      tl.to(btnEntrarRef.value, { opacity: 1, duration: 0.25 })
-    }
+    // Móviles / tabletas
+    nextTick(() => {
+      if (heroBlockRef.value) {
+        gsap.fromTo(heroBlockRef.value, { opacity: 0, y: -15, x: 0 }, { opacity: 1, y: 0, x: 0, duration: 0.4, ease: 'power3.out' })
+      }
+      if (btnEntrarRef.value) {
+        gsap.set(btnEntrarRef.value, { opacity: 1, scale: 1 })
+      }
+    })
   }
 }
 
 function handleResize() {
-  if (!isLoginActive.value && heroBlockRef.value && window.innerWidth >= 1024) {
-    const offset = getCenterOffset()
-    gsap.set(heroBlockRef.value, { x: offset })
+  if (!heroBlockRef.value) return
+  if (window.innerWidth >= 1024) {
+    if (!isLoginActive.value) {
+      const offset = getCenterOffset()
+      gsap.set(heroBlockRef.value, { x: offset, opacity: 1 })
+    }
+  } else {
+    gsap.set(heroBlockRef.value, { x: 0, opacity: 1 })
   }
 }
 
@@ -310,10 +318,13 @@ onMounted(() => {
       <!-- ═══════════════════════════════════════════════════════════════════════ -->
       <!-- COLUMNA IZQUIERDA: Identidad Institucional, Título Hero y Cards       -->
       <!-- ═══════════════════════════════════════════════════════════════════════ -->
-      <section class="lg:col-span-7 xl:col-span-7 flex flex-col justify-center items-center p-6 sm:p-8 md:p-10 lg:p-12 xl:p-14 relative min-h-screen">
+      <section
+        class="lg:col-span-7 xl:col-span-7 flex-col justify-center items-center px-4 py-8 sm:p-8 md:p-10 lg:p-12 xl:p-14 relative min-h-screen"
+        :class="isLoginActive ? 'hidden lg:flex' : 'flex'"
+      >
         
         <!-- Bloque Central: Logo Oficial, Título, Cards y Botón Entrar (Centrado y Elevado) -->
-        <div ref="heroBlockRef" class="relative z-10 my-auto max-w-3xl w-full flex flex-col items-center text-center -translate-y-2 sm:-translate-y-4 lg:-translate-y-6">
+        <div ref="heroBlockRef" class="relative z-10 my-auto max-w-3xl w-full flex flex-col items-center text-center lg:-translate-y-6">
           
           <!-- Logotipo Oficial IECM en blanco -->
           <div class="w-full flex items-center justify-center mb-6 sm:mb-7">
@@ -336,7 +347,7 @@ onMounted(() => {
           </h1>
 
           <!-- Subtítulo Institucional -->
-          <h2 class="mt-2.5 sm:mt-3 text-xs sm:text-sm md:text-base text-purple-200/75 tracking-[0.28em] uppercase font-semibold text-center">
+          <h2 class="mt-2.5 sm:mt-3 text-[11px] sm:text-sm md:text-base text-purple-200/75 tracking-[0.12em] sm:tracking-[0.2em] md:tracking-[0.28em] uppercase font-semibold text-center px-2">
             Sistema de Seguimiento de Acciones Educativas en materia de Educación Cívica 
           </h2>
 
@@ -426,7 +437,8 @@ onMounted(() => {
       <!-- ═══════════════════════════════════════════════════════════════════════ -->
       <section 
         ref="loginColRef"
-        class="anim-split-right lg:col-span-5 xl:col-span-5 flex flex-col items-center justify-center p-6 sm:p-8 md:p-10 lg:p-12 xl:p-14 relative min-h-screen"
+        class="anim-split-right lg:col-span-5 xl:col-span-5 flex-col items-center justify-center px-4 py-8 sm:p-8 md:p-10 lg:p-12 xl:p-14 relative min-h-screen"
+        :class="isLoginActive ? 'flex' : 'hidden lg:flex'"
       >
         <!-- Botón Volver a la pantalla de bienvenida (Flotante arriba del LoginCard) -->
         <div v-if="isLoginActive" class="w-full max-w-[420px] mb-3 flex items-center justify-start">

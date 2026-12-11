@@ -255,14 +255,14 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <!-- Encabezado del Submódulo -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900/60 p-5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <div class="p-2.5 rounded-xl bg-purple-100 text-[#6B2D8B] dark:bg-purple-950/60 dark:text-purple-300">
-            <Target class="w-6 h-6" />
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white dark:bg-slate-900/60 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
+      <div class="min-w-0">
+        <div class="flex items-start sm:items-center gap-2.5">
+          <div class="p-2.5 rounded-xl bg-purple-100 text-[#6B2D8B] dark:bg-purple-950/60 dark:text-purple-300 shrink-0">
+            <Target class="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <h1 class="text-xl font-black text-slate-800 dark:text-white tracking-tight">
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-black text-slate-800 dark:text-white tracking-tight">
               Metas Anuales y Recordatorios Distritales
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
@@ -273,21 +273,21 @@ onMounted(() => {
       </div>
 
       <!-- Selector de Pestañas Internas -->
-      <div class="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10">
+      <div class="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 w-full sm:w-auto overflow-x-auto shrink-0">
         <button
           @click="activeTab = 'metas'"
-          class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all"
+          class="flex flex-1 sm:flex-none items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer"
           :class="activeTab === 'metas' ? 'bg-[#6B2D8B] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'"
         >
-          <Target class="w-4 h-4" />
+          <Target class="w-4 h-4 shrink-0" />
           Metas Anuales
         </button>
         <button
           @click="activeTab = 'recordatorios'"
-          class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all"
+          class="flex flex-1 sm:flex-none items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer"
           :class="activeTab === 'recordatorios' ? 'bg-[#6B2D8B] text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'"
         >
-          <Bell class="w-4 h-4" />
+          <Bell class="w-4 h-4 shrink-0" />
           Recordatorios por Mes
         </button>
       </div>
@@ -299,7 +299,7 @@ onMounted(() => {
     <div v-show="activeTab === 'metas'" class="space-y-6">
       
       <!-- Formulario para Crear / Editar Meta -->
-      <div class="bg-white dark:bg-slate-900/60 p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
+      <div class="bg-white dark:bg-slate-900/60 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
         <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200 dark:border-white/10">
           <div class="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
             <Plus v-if="!isEditingMeta" class="w-4 h-4 text-[#6B2D8B] dark:text-purple-400" />
@@ -431,7 +431,7 @@ onMounted(() => {
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs sm:text-sm">
+          <table class="w-full min-w-[680px] text-left text-xs sm:text-sm">
             <thead class="bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold text-[11px] border-b border-slate-200 dark:border-white/10">
               <tr>
                 <th class="py-3 px-4">Año</th>
@@ -515,7 +515,7 @@ onMounted(() => {
     <div v-show="activeTab === 'recordatorios'" class="space-y-6">
       
       <!-- Formulario de Configuración de Recordatorio -->
-      <div class="bg-white dark:bg-slate-900/60 p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
+      <div class="bg-white dark:bg-slate-900/60 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
         <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200 dark:border-white/10">
           <div class="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
             <Bell class="w-4 h-4 text-[#6B2D8B] dark:text-purple-400" />

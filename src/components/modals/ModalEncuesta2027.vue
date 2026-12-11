@@ -305,10 +305,10 @@ const guardarEncuesta = async () => {
       </div>
 
       <!-- SECCIÓN 3: CUESTIONARIO DE SATISFACCIÓN (LIKERT) -->
-      <div class="bg-white dark:bg-iecm-dark-header p-5 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
-        <div class="flex items-center justify-between">
+      <div class="bg-white dark:bg-iecm-dark-header p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
           <h4 class="text-xs font-bold uppercase tracking-wider text-iecm-morado dark:text-iecm-morado-300 flex items-center gap-2">
-            <Sparkles class="w-4 h-4" /> 3. Cuestionario de Satisfacción
+            <Sparkles class="w-4 h-4 shrink-0" /> 3. Cuestionario de Satisfacción
           </h4>
           <span class="text-[11px] text-slate-500 dark:text-slate-400">Escala del 1 (Totalmente en desacuerdo) al 5 (Totalmente de acuerdo)</span>
         </div>
@@ -342,11 +342,11 @@ const guardarEncuesta = async () => {
     </div>
 
     <template #footer>
-      <div class="flex items-center justify-between w-full">
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full">
         <button
           type="button"
           @click="emit('close')"
-          class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 transition-all cursor-pointer shadow-xs"
+          class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 transition-all cursor-pointer shadow-xs text-center"
         >
           Cerrar
         </button>

@@ -327,7 +327,7 @@ onUnmounted(() => {
 
 <template>
   <!-- Contenedor flotante en la esquina inferior derecha: APILADOS VERTICALMENTE -->
-  <div v-if="authStore.isAuthenticated" class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2.5 select-none pointer-events-auto">
+  <div v-if="authStore.isAuthenticated" class="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-2 sm:gap-2.5 select-none pointer-events-auto">
     
     <!-- ═════════════════════════════════════════════════════════════════════ -->
     <!-- RADIAL 2: HABILITACIÓN ESPECIAL / MESES PASADOS (ARRIBA - AMARILLO)  -->
@@ -344,7 +344,7 @@ onUnmounted(() => {
       >
         <div 
           v-if="showExcepcionTooltip" 
-          class="modal-crystal absolute right-full mr-3 bottom-0 w-80 text-slate-800 dark:text-white border-amber-500/40 rounded-2xl p-4 text-left shadow-2xl z-50"
+          class="modal-crystal fixed sm:absolute bottom-24 right-3 sm:bottom-0 sm:right-full sm:mr-3 w-[calc(100vw-1.5rem)] max-w-80 sm:w-80 text-slate-800 dark:text-white border-amber-500/40 rounded-2xl p-4 text-left shadow-2xl z-50"
         >
           <!-- Logotipo Institucional Posicionado Arriba de la Tarjeta -->
           <div class="flex items-center justify-center pb-2.5 mb-2.5 border-b border-amber-500/20">
@@ -477,7 +477,7 @@ onUnmounted(() => {
       >
         <div 
           v-if="showMesVigenteTooltip" 
-          class="modal-crystal absolute right-full mr-3 bottom-0 w-80 text-slate-800 dark:text-white rounded-2xl p-4 text-left shadow-2xl z-50"
+          class="modal-crystal fixed sm:absolute bottom-20 right-3 sm:bottom-0 sm:right-full sm:mr-3 w-[calc(100vw-1.5rem)] max-w-80 sm:w-80 text-slate-800 dark:text-white rounded-2xl p-4 text-left shadow-2xl z-50"
         >
           <!-- Logotipo Institucional Posicionado Arriba de la Tarjeta -->
           <div class="flex items-center justify-center pb-2.5 mb-2.5 border-b border-slate-200/80 dark:border-white/10">
@@ -507,7 +507,7 @@ onUnmounted(() => {
             <div class="flex justify-between items-center text-[11px]">
               <span class="text-slate-500 dark:text-slate-400">Estado del periodo:</span>
               <span class="font-bold" :class="mesVigenteInfo.textClass">
-                {{ mesVigenteInfo.colorName === 'green' ? '🟢 Tiempo suficiente' : mesVigenteInfo.colorName === 'yellow' ? '🟡 Mediados de mes' : '🔴 Cierre próximo' }}
+                {{ mesVigenteInfo.colorName === 'green' ? 'Tiempo suficiente' : mesVigenteInfo.colorName === 'yellow' ? 'Mediados de mes' : 'Cierre próximo' }}
               </span>
             </div>
             <div class="flex justify-between items-center text-[11px]">

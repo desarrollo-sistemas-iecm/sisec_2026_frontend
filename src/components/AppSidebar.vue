@@ -248,10 +248,12 @@ router.afterEach(() => {
   <!-- Hamburger móvil -->
   <button 
     v-if="!isMobileOpen"
-    class="lg:hidden fixed top-4 left-4 z-50 p-2 text-slate-900 dark:text-white rounded-md shadow-md border border-white/40 backdrop-blur-sm sicec-sidebar"
+    type="button"
+    aria-label="Abrir menú de navegación"
+    class="lg:hidden fixed top-3 left-3 z-50 p-2 text-slate-900 dark:text-white rounded-lg shadow-md border border-white/40 backdrop-blur-sm sicec-sidebar cursor-pointer"
     @click="isMobileOpen = true"
   >
-    <Menu class="w-6 h-6" />
+    <Menu class="w-5 h-5 sm:w-6 sm:h-6" />
   </button>
 
   <!-- Overlay móvil -->
