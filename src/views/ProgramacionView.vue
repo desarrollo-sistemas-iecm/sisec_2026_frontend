@@ -58,9 +58,9 @@ const {
 const excepcionesProgramacion = computed(() => getActiveExceptionsForModule('programacion'))
 const minFechaProgramada = computed(() => getMinDateForModule('programacion'))
 const rangosExcepcionTexto = computed(() =>
-  excepcionesProgramacion.value
-    .map(e => `${e.fecha_inicio} al ${e.fecha_fin}`)
-    .join(', ')
+  Array.from(
+    new Set(excepcionesProgramacion.value.map(e => `${e.fecha_inicio} al ${e.fecha_fin}`))
+  ).join(', ')
 )
 const fechaRechazadaMsg = ref('')
 
