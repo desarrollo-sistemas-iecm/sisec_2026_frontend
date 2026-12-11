@@ -73,12 +73,17 @@ const saveRestriccion = async (form) => {
 const excepcionesAgrupadas = computed(() => {
   const map = new Map()
   for (const item of restricciones.value) {
+    if (!item || !item.id) continue
     if (!['captura', 'programacion', 'ambos'].includes(item.modulo)) continue
-    
-    const key = `${item.idsede}_${item.fecha_inicio}_${item.fecha_fin}_${item.fecha_limite}`
+    if (!item.fecha_inicio || !item.fecha_fin) continue
+    if (item.habilitado === false || Number(item.habilitado) === 0) continue
+
+    const sedeNum = Number(item.idsede ?? 0)
+    const key = `${sedeNum}_${item.fecha_inicio}_${item.fecha_fin}_${item.fecha_limite || ''}`
     if (!map.has(key)) {
       map.set(key, {
         ...item,
+        idsede: sedeNum,
         ids: [item.id],
         modulos: [item.modulo]
       })
@@ -287,13 +292,7 @@ onMounted(async () => {
     await fetchAlertaLoginStatus()
     await fetchUltimaActStatus()
   }
-  
-  if (restricciones.value.length === 0) {
-    restricciones.value = [
-      { modulo: 'programacion', fecha_inicio: '', fecha_fin: '', habilitado: false },
-      { modulo: 'captura', fecha_inicio: '', fecha_fin: '', habilitado: false }
-    ]
-  }
+
   loading.value = false
 
   try {
