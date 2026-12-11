@@ -73,27 +73,21 @@ const folioOficialActual = ref('')
 
 const folioEncuestaVisual = computed(() => {
   if (folioOficialActual.value) return folioOficialActual.value
-  
-  let base = String(props.actividad?.folio_accion_educativa || '').trim()
-  if (!base || base.toLowerCase().includes('sin folio')) {
-    const ddMatch = base.match(/DD\d{2}/i)
-    const distPart = ddMatch ? ddMatch[0].toUpperCase() : `DD${String(props.actividad?.idsede || 1).padStart(2, '0')}`
-    const actId = String(props.actividad?.id_acciones_educativas || 1).padStart(4, '0')
-    const yearPart = props.actividad?.fecha_programada 
-      ? new Date(props.actividad.fecha_programada).getFullYear() 
-      : new Date().getFullYear()
-    base = `AE-${distPart}-${yearPart}-F${actId}`
-  }
 
-  // Reemplazar prefijo AE por EN
-  if (base.startsWith('AE-')) {
-    base = 'EN-' + base.substring(3)
-  } else if (!base.startsWith('EN-')) {
-    base = 'EN-' + base
-  }
+  const base = String(props.actividad?.folio_accion_educativa || '').trim()
+  const distNum = Number(props.actividad?.id_distrito ?? props.actividad?.idsede ?? 1)
+  const ddMatch = base.match(/\b(DD\d{2}|CEN)\b/i)
+  const distCode = ddMatch
+    ? ddMatch[1].toUpperCase()
+    : (distNum === 0 ? 'CEN' : `DD${String(distNum).padStart(2, '0')}`)
 
-  const padConsecutivo = String(consecutivoActual.value || 1).padStart(2, '0')
-  return `${base}-${padConsecutivo}`
+  const fMatch = base.match(/\b(F\d{4})\b/i)
+  const fCode = fMatch
+    ? fMatch[1].toUpperCase()
+    : `F${String(props.actividad?.id_acciones_educativas || 1).padStart(4, '0')}`
+
+  const padConsecutivo = String(consecutivoActual.value || 1).padStart(3, '0')
+  return `ES-${distCode}-${fCode}-${padConsecutivo}`
 })
 
 // Rango de edad condiciona el tipo de instrumento

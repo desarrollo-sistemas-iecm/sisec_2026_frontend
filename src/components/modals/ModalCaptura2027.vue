@@ -4,7 +4,8 @@ import Swal from 'sweetalert2'
 import {
   FileText, Upload, Image, CheckCircle, Lock, AlertCircle,
   Clock, Calendar, Users, Eye, Download, ShieldCheck,
-  ExternalLink, X, Loader2, Save, FileCheck2, Sparkles
+  ExternalLink, X, Loader2, Save, FileCheck2, Sparkles,
+  Send, RefreshCw
 } from '@lucide/vue'
 import api from '../../services/api.js'
 import AppModal from '../AppModal.vue'
@@ -12,18 +13,86 @@ import AppButton from '../ui/AppButton.vue'
 import AppSelect from '../ui/AppSelect.vue'
 import AppInput from '../ui/AppInput.vue'
 import { useToast } from '../../composables/useToast.js'
+import { useAuthStore } from '../../stores/authStore.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
   actividad: { type: Object, default: null },
-  isReadOnly: { type: Boolean, default: false } // Para Administrador o cuando está Finalizada
+  isReadOnly: { type: Boolean, default: false },
+  matrixReadOnly: { type: Boolean, default: false } // Bloqueo exclusivo de matriz al editar mes pasado habilitado
 })
 
 const emit = defineEmits(['close', 'saved'])
 const toast = useToast()
+const authStore = useAuthStore()
+
+const isAdminOrSuperAdmin = computed(() => {
+  const rol = Number(authStore.user?.permiso || authStore.user?.idpermiso || authStore.user?.id_tipousuario || 1)
+  return rol >= 2
+})
 
 const saving = ref(false)
 const finalizando = ref(false)
+const actualizando = ref(false)
+
+// Modal de notificación libre de Admin (Central) hacia cuentas distritales desde sección de Encuestas
+const modalNotifOpen = ref(false)
+const enviandoNotif = ref(false)
+const notifForm = reactive({
+  alcance: 'registro', // 'registro' | 'todos'
+  titulo: 'Observación sobre Encuestas de Satisfacción',
+  mensaje: ''
+})
+
+const distritoRegistro = computed(() => {
+  const d = Number(props.actividad?.id_distrito ?? props.actividad?.idsede ?? 0)
+  return d > 0 ? d : null
+})
+
+const abrirModalNotifLibre = () => {
+  notifForm.alcance = distritoRegistro.value ? 'registro' : 'todos'
+  notifForm.titulo = 'Observación sobre Encuestas de Satisfacción'
+  notifForm.mensaje = ''
+  modalNotifOpen.value = true
+}
+
+const enviarNotifLibre = async () => {
+  const titulo = String(notifForm.titulo || '').trim()
+  const mensaje = String(notifForm.mensaje || '').trim()
+  if (!titulo) {
+    toast.warning('Ingresa el asunto o título de la notificación.')
+    return
+  }
+  if (!mensaje) {
+    toast.warning('Escribe el mensaje que deseas enviar al distrito.')
+    return
+  }
+
+  enviandoNotif.value = true
+  try {
+    const idDistritoDestino = notifForm.alcance === 'registro' ? distritoRegistro.value : null
+    await api.post('/notificaciones-2027/enviar', {
+      id_mensaje_predeterminado: null,
+      id_acciones_educativas: props.actividad?.id_acciones_educativas || null,
+      id_tipousuario_destino: 1, // Únicamente cuentas distritales
+      id_distrito_destino: idDistritoDestino,
+      titulo: titulo.slice(0, 120),
+      mensaje_base: mensaje.slice(0, 300),
+      comentario_adicional: ''
+    })
+
+    toast.success(
+      idDistritoDestino
+        ? `Notificación enviada al Distrito ${String(idDistritoDestino).padStart(2, '0')}.`
+        : 'Notificación enviada a todas las cuentas distritales.'
+    )
+    modalNotifOpen.value = false
+  } catch (err) {
+    toast.error(err?.response?.data?.message || 'No se pudo enviar la notificación.')
+  } finally {
+    enviandoNotif.value = false
+  }
+}
 
 // Estado del visor de documentos
 const cargandoArchivo = ref(null) // 1, 2, 3, 4 cuando se descarga del servidor
@@ -34,57 +103,24 @@ const archivo3Thumbnail = ref(null)
 // Campos de Captura
 const modalidad = ref(0) // 0: Presencial, 1: Virtual
 const fechaRealizacion = ref('')
-const duracionHora = ref('01:00') // Hora programada
-const duracionRealActividad = ref('01:00') // Duración real en formato hh:mm
+const duracionHora = ref('09:00') // Hora Inicio (precargada de hora_programada)
+const duracionRealActividad = ref('') // Hora Fin en formato hh:mm
 
-// Función auxiliar para parsear y normalizar la duración real a formato hh:mm
-const parseDuracionReal = (val) => {
-  if (val === undefined || val === null || val === '') return '01:00'
+// Normaliza una cadena de hora a formato hh:mm válido para input type="time"
+const parseHoraHHMM = (val, fallback = '') => {
+  if (val === undefined || val === null || val === '') return fallback
   const s = String(val).trim()
-  if (s.includes('.')) {
-    const n = parseFloat(s)
-    if (!isNaN(n) && n > 0) {
-      const hh = Math.floor(n)
-      const mm = Math.round((n - hh) * 60)
-      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
-    }
-  }
   if (s.includes(':')) {
     const parts = s.split(':')
-    const hh = String(parseInt(parts[0], 10) || 0).padStart(2, '0')
-    let mmNum = parseInt(parts[1], 10) || 0
-    if (mmNum > 59) mmNum = 59
-    const mm = String(mmNum).padStart(2, '0')
-    return `${hh}:${mm}`
+    let hh = parseInt(parts[0], 10)
+    let mm = parseInt(parts[1], 10)
+    if (isNaN(hh)) return fallback
+    if (isNaN(mm)) mm = 0
+    hh = Math.max(0, Math.min(23, hh))
+    mm = Math.max(0, Math.min(59, mm))
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
   }
-  if (/^\d+$/.test(s)) {
-    if (s.length <= 2) {
-      return `${s.padStart(2, '0')}:00`
-    }
-    if (s.length === 3) {
-      const hh = s[0].padStart(2, '0')
-      let mmNum = parseInt(s.slice(1), 10) || 0
-      if (mmNum > 59) mmNum = 59
-      return `${hh}:${String(mmNum).padStart(2, '0')}`
-    }
-    if (s.length >= 4) {
-      const hh = s.slice(0, 2)
-      let mmNum = parseInt(s.slice(2, 4), 10) || 0
-      if (mmNum > 59) mmNum = 59
-      return `${hh}:${String(mmNum).padStart(2, '0')}`
-    }
-  }
-  return '01:00'
-}
-
-const onDuracionRealInput = (e) => {
-  let val = e.target.value.replace(/[^0-9:]/g, '')
-  if (val.length > 5) val = val.slice(0, 5)
-  duracionRealActividad.value = val
-}
-
-const onDuracionRealBlur = () => {
-  duracionRealActividad.value = parseDuracionReal(duracionRealActividad.value)
+  return fallback
 }
 
 // Matriz Demográfica (5 Géneros x 6 Grupos de Edad) con paleta distintiva
@@ -244,9 +280,9 @@ const totalGeneral = computed(() => {
   return Object.values(totalesPorGenero.value).reduce((a, b) => a + b, 0)
 })
 
-// Determina si está bloqueado contra edición
+// Determina estado y reglas de edición
 const estaFinalizada = computed(() => {
-  return props.actividad?.id_estado === 3 || props.actividad?.estado_accion === 'Finalizada'
+  return Number(props.actividad?.id_estado) === 3 || props.actividad?.estado_accion === 'Finalizada'
 })
 
 const fueGuardadaEnSesion = ref(false)
@@ -260,7 +296,15 @@ const isInformacionGuardada = computed(() => {
 })
 
 const readOnlyComputed = computed(() => {
-  return props.isReadOnly || estaFinalizada.value
+  return props.isReadOnly
+})
+
+const isEditFinalizada = computed(() => {
+  return estaFinalizada.value && !readOnlyComputed.value
+})
+
+const matrixReadOnlyComputed = computed(() => {
+  return readOnlyComputed.value || props.matrixReadOnly
 })
 
 // Sincronizar datos al abrir modal
@@ -273,12 +317,20 @@ watch(() => props.open, async (isOpen) => {
     cargandoArchivo.value = null
     mostrarVisor.value = false
     visorData.value = null
+    modalNotifOpen.value = false
     fueGuardadaEnSesion.value = false
+
+    // Limpiar matriz antes de cargar detalle para evitar residuos del registro anterior
+    generosList.forEach(g => {
+      gruposEdadList.forEach(e => {
+        matriz[`G_${g.key}_${e.idx}`] = 0
+      })
+    })
 
     modalidad.value = props.actividad.modalidad ?? 0
     fechaRealizacion.value = props.actividad.fecha_programada ? String(props.actividad.fecha_programada).split('T')[0] : ''
-    duracionHora.value = props.actividad.hora_programada || '01:00'
-    duracionRealActividad.value = '01:00'
+    duracionHora.value = parseHoraHHMM(props.actividad.hora_programada, '09:00')
+    duracionRealActividad.value = ''
 
     // Reset archivos seleccionados
     archivo1.value = null
@@ -298,8 +350,8 @@ watch(() => props.open, async (isOpen) => {
       if (d) {
         modalidad.value = d.modalidad ?? modalidad.value
         fechaRealizacion.value = d.fecha_realizacion_accion ? String(d.fecha_realizacion_accion).split('T')[0] : fechaRealizacion.value
-        duracionHora.value = d.duracion_hora || duracionHora.value
-        duracionRealActividad.value = parseDuracionReal(d.duracion_real_actividad)
+        duracionHora.value = parseHoraHHMM(d.duracion_hora, duracionHora.value)
+        duracionRealActividad.value = parseHoraHHMM(d.duracion_real_actividad, '')
 
         generosList.forEach(g => {
           gruposEdadList.forEach(e => {
@@ -438,15 +490,15 @@ const descargarArchivoVisor = () => {
   document.body.removeChild(a)
 }
 
-// 1. Guardar Información y primeros 3 archivos (Genera Folio Inmutable)
+// 1. Guardar Información y archivos iniciales (Genera Folio Oficial)
 const guardarInformacion = async () => {
   if (!fechaRealizacion.value) {
     toast.warning('Por favor ingresa la Fecha de realización de la acción educativa.')
     return
   }
-  duracionRealActividad.value = parseDuracionReal(duracionRealActividad.value)
-  if (!duracionRealActividad.value || !String(duracionRealActividad.value).trim()) {
-    toast.warning('Por favor ingresa la duración real de la actividad (hh:mm).')
+  duracionRealActividad.value = parseHoraHHMM(duracionRealActividad.value, '')
+  if (!duracionRealActividad.value) {
+    toast.warning('Por favor ingresa la Hora Fin de la acción educativa (hh:mm).')
     return
   }
   if (totalGeneral.value <= 0) {
@@ -459,11 +511,6 @@ const guardarInformacion = async () => {
     toast.warning('Es obligatorio adjuntar el Formato de registro de acción educativa (Archivo 1).')
     return
   }
-  // Archivo 2 (Formato de asistencia) DESHABILITADO temporalmente por normativa
-  // if (!archivo2.value && !archivosExistentes.archivo2) {
-  //   toast.warning('Es obligatorio adjuntar el Formato de asistencia a acción educativa.')
-  //   return
-  // }
   if (!archivo3.value && !archivosExistentes.archivo3) {
     toast.warning('Es obligatorio adjuntar la Evidencia fotográfica (Archivo 2).')
     return
@@ -474,10 +521,10 @@ const guardarInformacion = async () => {
     const formData = new FormData()
     formData.append('modalidad', modalidad.value)
     formData.append('fecha_realizacion_accion', fechaRealizacion.value)
-    formData.append('duracion_hora', duracionHora.value)
-    formData.append('duracion_real_actividad', String(duracionRealActividad.value || '01:00'))
+    formData.append('duracion_hora', parseHoraHHMM(duracionHora.value, '09:00'))
+    formData.append('duracion_real_actividad', duracionRealActividad.value)
     formData.append('folio_accion_educativa', props.actividad?.folio_accion_educativa || '')
-    formData.append('id_distrito', props.actividad?.idsede || 1)
+    formData.append('id_distrito', props.actividad?.id_distrito ?? props.actividad?.idsede ?? 1)
 
     // Agregar las 30 celdas de la matriz
     Object.keys(matriz).forEach(key => {
@@ -496,7 +543,7 @@ const guardarInformacion = async () => {
 
     await Swal.fire({
       icon: 'success',
-      title: '¡Información Guardada!',
+      title: 'Información Guardada',
       html: `La actividad quedó en estado <b>Capturada</b>.<br>Folio asignado: <strong class="text-iecm-morado font-mono text-base">${data.data?.folio_accion_educativa || ''}</strong><br><small class="text-slate-500">Ya puedes responder encuestas de satisfacción para esta actividad.</small>`,
       confirmButtonColor: '#6B2D8B',
       customClass: { popup: 'rounded-2xl', confirmButton: 'rounded-lg' }
@@ -510,16 +557,16 @@ const guardarInformacion = async () => {
   }
 }
 
-// 2. Finalizar Acción (Disparado tras adjuntar Archivo 4)
+// 2. Finalizar Acción (Disparado tras adjuntar Encuestas de Satisfacción)
 const finalizarAccion = async () => {
   if (!archivo4.value && !archivosExistentes.archivo4) {
-    toast.warning('Para finalizar la acción debes subir el PDF de Encuestas de Satisfacción (Archivo 4).')
+    toast.warning('Para finalizar la acción debes subir el PDF de Encuestas de Satisfacción.')
     return
   }
 
   const { isConfirmed } = await Swal.fire({
     title: '¿Finalizar Acción Educativa?',
-    text: 'Al finalizar la acción, el expediente se cerrará definitivamente y ya NO se podrán editar datos ni subir nuevos archivos.',
+    text: 'Al finalizar la acción se guardará el archivo de encuestas y el expediente pasará a estado Finalizada.',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#6B2D8B',
@@ -534,7 +581,7 @@ const finalizarAccion = async () => {
   finalizando.value = true
   try {
     const formData = new FormData()
-    formData.append('id_distrito', props.actividad?.idsede || 1)
+    formData.append('id_distrito', props.actividad?.id_distrito ?? props.actividad?.idsede ?? 1)
     formData.append('folio_accion_educativa', props.actividad?.folio_accion_educativa || '')
     if (archivo4.value) {
       formData.append('encuesta_satisfaccion_pdf', archivo4.value)
@@ -546,8 +593,8 @@ const finalizarAccion = async () => {
 
     await Swal.fire({
       icon: 'success',
-      title: '¡Acción Finalizada!',
-      text: 'El expediente ha sido completado y cerrado exitosamente.',
+      title: 'Acción Finalizada',
+      text: 'El expediente ha sido completado exitosamente.',
       confirmButtonColor: '#6B2D8B',
       customClass: { popup: 'rounded-2xl', confirmButton: 'rounded-lg' }
     })
@@ -560,17 +607,92 @@ const finalizarAccion = async () => {
     finalizando.value = false
   }
 }
+
+// 3. Actualizar Acción Finalizada (mes vigente: todo editable; mes pasado habilitado: sin matriz)
+const actualizarAccion = async () => {
+  if (!fechaRealizacion.value) {
+    toast.warning('Por favor ingresa la Fecha de realización de la acción educativa.')
+    return
+  }
+  duracionRealActividad.value = parseHoraHHMM(duracionRealActividad.value, '')
+  if (!duracionRealActividad.value) {
+    toast.warning('Por favor ingresa la Hora Fin de la acción educativa (hh:mm).')
+    return
+  }
+  if (!props.matrixReadOnly && totalGeneral.value <= 0) {
+    toast.warning('Por favor registra al menos una persona en la tabla de población beneficiada.')
+    return
+  }
+
+  actualizando.value = true
+  try {
+    const formData = new FormData()
+    formData.append('modalidad', modalidad.value)
+    formData.append('fecha_realizacion_accion', fechaRealizacion.value)
+    formData.append('duracion_hora', parseHoraHHMM(duracionHora.value, '09:00'))
+    formData.append('duracion_real_actividad', duracionRealActividad.value)
+    formData.append('folio_accion_educativa', props.actividad?.folio_accion_educativa || '')
+    formData.append('id_distrito', props.actividad?.id_distrito ?? props.actividad?.idsede ?? 1)
+
+    if (!props.matrixReadOnly) {
+      Object.keys(matriz).forEach(key => {
+        formData.append(key, matriz[key] || 0)
+      })
+    }
+
+    if (archivo1.value) formData.append('formato_registro_accion_pdf', archivo1.value)
+    if (archivo2.value) formData.append('formato_asistencia_accion_pdf', archivo2.value)
+    if (archivo3.value) formData.append('evidencia_fotografia', archivo3.value)
+    if (archivo4.value) formData.append('encuesta_satisfaccion_pdf', archivo4.value)
+
+    const { data } = await api.put(`/captura-2027/${props.actividad.id_acciones_educativas}/actualizar`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+
+    await Swal.fire({
+      icon: 'success',
+      title: 'Acción Actualizada',
+      text: data?.message || 'Los datos y evidencias de la acción educativa fueron actualizados correctamente.',
+      confirmButtonColor: '#6B2D8B',
+      customClass: { popup: 'rounded-2xl', confirmButton: 'rounded-lg' }
+    })
+
+    emit('saved')
+    emit('close')
+  } catch (error) {
+    toast.error(error?.response?.data?.message || 'Error al actualizar la acción educativa.')
+  } finally {
+    actualizando.value = false
+  }
+}
 </script>
 
 <template>
   <AppModal :open="open" size="6xl" @close="emit('close')">
     <div class="space-y-6 pt-1">
       
-      <!-- Aviso de solo lectura si está finalizada -->
+      <!-- Avisos contextuales de solo lectura / edición de finalizada -->
       <div v-if="readOnlyComputed" class="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 rounded-xl flex items-center gap-3 text-sm text-emerald-800 dark:text-emerald-200 shadow-xs">
         <ShieldCheck class="w-5 h-5 text-emerald-600 shrink-0" />
         <div>
-          <strong class="font-bold">Acción Finalizada:</strong> Los datos y evidencias se encuentran resguardados en modo solo lectura para consulta y descarga institucional.
+          <strong class="font-bold">{{ estaFinalizada ? 'Acción Finalizada (Solo lectura):' : 'Modo Consulta (Solo lectura):' }}</strong>
+          Los datos y evidencias se muestran únicamente para consulta y descarga institucional.
+        </div>
+      </div>
+
+      <div v-else-if="isEditFinalizada && matrixReadOnly" class="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-xl flex items-center gap-3 text-sm text-amber-900 dark:text-amber-200 shadow-xs">
+        <Lock class="w-5 h-5 text-amber-600 shrink-0" />
+        <div>
+          <strong class="font-bold">Edición en mes pasado habilitado:</strong>
+          Puedes actualizar modalidad, fecha, hora inicio, hora fin y los 3 archivos. La matriz de población beneficiada no se puede editar en esta habilitación.
+        </div>
+      </div>
+
+      <div v-else-if="isEditFinalizada" class="p-4 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/50 rounded-xl flex items-center gap-3 text-sm text-purple-900 dark:text-purple-200 shadow-xs">
+        <RefreshCw class="w-5 h-5 text-[#6B2D8B] dark:text-purple-400 shrink-0" />
+        <div>
+          <strong class="font-bold">Edición de Acción Finalizada (Mes vigente):</strong>
+          Puedes modificar modalidad, fecha, horarios, matriz de población y reemplazar cualquiera de los 3 archivos. Al terminar presiona <strong>Actualizar acción</strong>.
         </div>
       </div>
 
@@ -632,7 +754,7 @@ const finalizarAccion = async () => {
 
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 truncate">
-              Hora programada
+              Hora Inicio
             </label>
             <input v-model="duracionHora" type="time" :disabled="readOnlyComputed" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:border-iecm-morado focus:ring-2 focus:ring-iecm-morado/20 disabled:opacity-60 transition-all font-medium" />
           </div>
@@ -640,25 +762,16 @@ const finalizarAccion = async () => {
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 truncate">
-                Duración real <span class="text-red-500">*</span>
+                Hora Fin <span class="text-red-500">*</span>
               </label>
               <span class="text-[10px] lowercase font-semibold text-[#6B2D8B] dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-1.5 py-0.5 rounded border border-purple-200/50 dark:border-purple-800/40">hh:mm</span>
             </div>
-            <div class="relative">
-              <input 
-                v-model="duracionRealActividad" 
-                type="text" 
-                placeholder="02:35" 
-                maxlength="5"
-                @input="onDuracionRealInput"
-                @blur="onDuracionRealBlur"
-                :disabled="readOnlyComputed" 
-                class="w-full pl-3 pr-11 py-2 text-sm rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:border-iecm-morado focus:ring-2 focus:ring-iecm-morado/20 disabled:opacity-60 transition-all font-bold tracking-wider" 
-              />
-              <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-bold text-[#6B2D8B] dark:text-purple-400 pointer-events-none select-none">
-                hrs
-              </span>
-            </div>
+            <input
+              v-model="duracionRealActividad"
+              type="time"
+              :disabled="readOnlyComputed"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:border-iecm-morado focus:ring-2 focus:ring-iecm-morado/20 disabled:opacity-60 transition-all font-medium"
+            />
           </div>
         </div>
       </div>
@@ -672,10 +785,19 @@ const finalizarAccion = async () => {
             </div>
             <span class="text-sm font-extrabold text-slate-800 dark:text-slate-100">Matriz de Población Beneficiada (5 Géneros × 6 Grupos de Edad)</span>
           </div>
-          <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 bg-purple-50 dark:bg-purple-950/40 border border-purple-200/60 dark:border-purple-800/40 px-3.5 py-1.5 rounded-full shadow-xs">
-            <span>Total General:</span>
-            <span class="text-[#6B2D8B] dark:text-purple-300 text-base font-black">{{ totalGeneral }}</span>
-            <span class="text-slate-500 font-normal">personas</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span
+              v-if="matrixReadOnly && !readOnlyComputed"
+              class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 px-2.5 py-1 rounded-full"
+            >
+              <Lock class="w-3 h-3" />
+              Matriz solo lectura (mes pasado habilitado)
+            </span>
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 bg-purple-50 dark:bg-purple-950/40 border border-purple-200/60 dark:border-purple-800/40 px-3.5 py-1.5 rounded-full shadow-xs">
+              <span>Total General:</span>
+              <span class="text-[#6B2D8B] dark:text-purple-300 text-base font-black">{{ totalGeneral }}</span>
+              <span class="text-slate-500 font-normal">personas</span>
+            </div>
           </div>
         </div>
 
@@ -712,7 +834,7 @@ const finalizarAccion = async () => {
                     v-model.number="matriz[`G_${g.key}_${e.idx}`]"
                     type="number"
                     min="0"
-                    :disabled="readOnlyComputed"
+                    :disabled="matrixReadOnlyComputed"
                     class="w-20 px-2 py-1.5 text-center font-bold text-sm rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-xs"
                     :class="e.focusRing"
                   />
@@ -874,15 +996,29 @@ const finalizarAccion = async () => {
                 <span>3. Encuestas de satisfacción consolidadas</span>
               </span>
 
-              <span v-if="!isInformacionGuardada" class="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-700 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <Lock class="w-3 h-3 text-amber-600" /> Requiere Guardar Información Primero
-              </span>
-              <span v-else-if="archivosExistentes.archivo4 || archivo4" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 border border-emerald-300 dark:border-emerald-700">
-                <CheckCircle class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {{ archivo4 ? 'Por guardar' : 'Consolidado Listo' }}
-              </span>
-              <span v-else class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/50 border border-emerald-300/60 dark:border-emerald-700/60 px-2 py-0.5 rounded-full shrink-0">
-                PDF (20MB)
-              </span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <!-- Botón exclusivo Admin (Central / Superadmin): Enviar notificación de texto libre a cuenta(s) distrital(es) -->
+                <button
+                  v-if="isAdminOrSuperAdmin"
+                  type="button"
+                  @click="abrirModalNotifLibre"
+                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#6B2D8B] hover:bg-[#582472] text-white shadow-xs transition-all cursor-pointer active:scale-95"
+                  title="Enviar notificación de texto libre a la cuenta distrital de este registro o a todos los distritos"
+                >
+                  <Send class="w-3.5 h-3.5" />
+                  <span>Notificar al distrito</span>
+                </button>
+
+                <span v-if="!isInformacionGuardada" class="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-700 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                  <Lock class="w-3 h-3 text-amber-600" /> Requiere Guardar Información Primero
+                </span>
+                <span v-else-if="archivosExistentes.archivo4 || archivo4" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0 border border-emerald-300 dark:border-emerald-700">
+                  <CheckCircle class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> {{ archivo4 ? 'Por guardar' : 'Consolidado Listo' }}
+                </span>
+                <span v-else class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-900/50 border border-emerald-300/60 dark:border-emerald-700/60 px-2 py-0.5 rounded-full shrink-0">
+                  PDF (20MB)
+                </span>
+              </div>
             </div>
 
             <input 
@@ -938,9 +1074,22 @@ const finalizarAccion = async () => {
         </button>
 
         <div class="flex items-center gap-3">
-          <!-- Si NO tiene archivo 4 aún: Botón estándar Guardar Información -->
+          <!-- Si está Finalizada y editable por el usuario distrital: Botón ACTUALIZAR ACCIÓN -->
           <AppButton
-            v-if="!readOnlyComputed && !archivo4 && !archivosExistentes.archivo4"
+            v-if="isEditFinalizada"
+            variant="primary"
+            size="md"
+            :loading="actualizando"
+            class="bg-[#6B2D8B] hover:bg-[#582472] text-white font-bold shadow-md shadow-purple-900/15 px-6 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer"
+            @click="actualizarAccion"
+          >
+            <template #icon v-if="!actualizando"><RefreshCw class="w-4 h-4" /></template>
+            Actualizar acción
+          </AppButton>
+
+          <!-- Si NO está finalizada y NO tiene archivo 4 aún: Botón estándar Guardar Información -->
+          <AppButton
+            v-else-if="!readOnlyComputed && !archivo4 && !archivosExistentes.archivo4"
             variant="primary"
             size="md"
             :loading="saving"
@@ -951,7 +1100,7 @@ const finalizarAccion = async () => {
             Guardar Información
           </AppButton>
 
-          <!-- Si YA se seleccionó el Archivo 4: El botón se transforma en FINALIZAR ACCIÓN -->
+          <!-- Si NO está finalizada y YA se seleccionó el Archivo 4: Botón FINALIZAR ACCIÓN -->
           <AppButton
             v-else-if="!readOnlyComputed && (archivo4 || archivosExistentes.archivo4)"
             variant="success"
@@ -1072,6 +1221,115 @@ const finalizarAccion = async () => {
             Cerrar
           </button>
         </div>
+      </div>
+    </template>
+  </AppModal>
+
+  <!-- MODAL NOTIFICACIÓN DE TEXTO LIBRE (ADMIN -> CUENTA(S) DISTRITAL(ES)) -->
+  <AppModal
+    :open="modalNotifOpen"
+    size="md"
+    z-index="z-[60]"
+    @close="modalNotifOpen = false"
+  >
+    <template #header>
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-purple-100 dark:bg-purple-950/70 text-[#6B2D8B] dark:text-purple-300 rounded-xl border border-purple-200/70 dark:border-purple-800/50">
+          <Send class="w-5 h-5" />
+        </div>
+        <div>
+          <h4 class="text-base font-extrabold text-slate-900 dark:text-white">Enviar Notificación al Distrito</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Mensaje de texto libre dirigido únicamente a cuentas distritales
+          </p>
+        </div>
+      </div>
+    </template>
+
+    <div class="space-y-4">
+      <!-- Destinatario -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+          Destinatario
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            v-if="distritoRegistro"
+            type="button"
+            @click="notifForm.alcance = 'registro'"
+            class="p-3 rounded-xl border text-left transition-all cursor-pointer"
+            :class="notifForm.alcance === 'registro'
+              ? 'bg-purple-50 dark:bg-purple-950/50 border-[#6B2D8B] text-[#6B2D8B] dark:text-purple-200 ring-1 ring-[#6B2D8B]'
+              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'"
+          >
+            <span class="block text-xs font-extrabold">Distrito de este registro</span>
+            <span class="block text-[11px] opacity-80">Solo DD{{ String(distritoRegistro).padStart(2, '0') }}</span>
+          </button>
+
+          <button
+            type="button"
+            @click="notifForm.alcance = 'todos'"
+            class="p-3 rounded-xl border text-left transition-all cursor-pointer"
+            :class="notifForm.alcance === 'todos'
+              ? 'bg-purple-50 dark:bg-purple-950/50 border-[#6B2D8B] text-[#6B2D8B] dark:text-purple-200 ring-1 ring-[#6B2D8B]'
+              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'"
+          >
+            <span class="block text-xs font-extrabold">Todas las cuentas distritales</span>
+            <span class="block text-[11px] opacity-80">Distritos 01 al 33</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Asunto / Título -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Asunto / Título
+          </label>
+          <span class="text-[11px] font-mono text-slate-400">{{ notifForm.titulo.length }} / 120</span>
+        </div>
+        <input
+          v-model="notifForm.titulo"
+          type="text"
+          maxlength="120"
+          placeholder="Ej. Observación en Encuestas de Satisfacción"
+          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:border-[#6B2D8B] focus:ring-2 focus:ring-purple-500/20"
+        />
+      </div>
+
+      <!-- Mensaje libre -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Mensaje
+          </label>
+          <span class="text-[11px] font-mono text-slate-400">{{ notifForm.mensaje.length }} / 300</span>
+        </div>
+        <textarea
+          v-model="notifForm.mensaje"
+          rows="4"
+          maxlength="300"
+          placeholder="Escribe aquí la observación o indicación para la cuenta distrital..."
+          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:border-[#6B2D8B] focus:ring-2 focus:ring-purple-500/20 resize-none"
+        ></textarea>
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="flex items-center justify-end gap-2.5 w-full">
+        <AppButton variant="secondary" size="sm" @click="modalNotifOpen = false">
+          Cancelar
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="sm"
+          :loading="enviandoNotif"
+          class="bg-[#6B2D8B] hover:bg-[#582472] text-white font-bold px-4"
+          @click="enviarNotifLibre"
+        >
+          <template #icon v-if="!enviandoNotif"><Send class="w-3.5 h-3.5" /></template>
+          Enviar Notificación
+        </AppButton>
       </div>
     </template>
   </AppModal>

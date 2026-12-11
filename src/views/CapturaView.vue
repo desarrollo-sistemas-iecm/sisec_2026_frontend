@@ -6,7 +6,7 @@ import {
   XCircle, CalendarClock, Lock, AlertCircle, CalendarDays,
   FileText, ClipboardList, ShieldCheck, Eye, BellRing, Send,
   Sparkles, Filter, RefreshCw, MapPin, Layers, Clock, RotateCcw,
-  ChevronRight
+  ChevronRight, Pencil
 } from '@lucide/vue'
 import api from '../services/api.js'
 import { useAuthStore } from '../stores/authStore.js'
@@ -74,6 +74,7 @@ const pageSize = ref(10)
 // Modales
 const capturaModalOpen = ref(false)
 const capturaReadOnly = ref(false)
+const capturaMatrixReadOnly = ref(false)
 const encuestaModalOpen = ref(false)
 const liberacionModalOpen = ref(false)
 const motivoModalOpen = ref(false)
@@ -281,15 +282,27 @@ const isTiempoVencido = (row) => {
   return false
 }
 
+const isRowPastMonth = (row) => {
+  if (!row) return false
+  const dateStr = String(row.fecha_programada || '').split('T')[0]
+  if (!dateStr) return false
+  const [y, m] = dateStr.split('-').map(Number)
+  if (!y || !m) return false
+  const now = new Date()
+  const curY = now.getFullYear()
+  const curM = now.getMonth() + 1
+  return y < curY || (y === curY && m < curM)
+}
+
 const isRowMesCerrado = (row) => {
   if (!row) return false
   const est = Number(row.id_estado)
   return (est === 1 || est === 2) && isTiempoVencido(row)
 }
 
-// Acciones de Distrital
-const openCaptura = (row, readOnly = false) => {
-  if (!readOnly && (Number(row.id_estado) === 1 || Number(row.id_estado) === 2) && isTiempoVencido(row)) {
+// Acciones de Distrital / Admin
+const openCaptura = (row, readOnly = false, matrixReadOnly = false) => {
+  if (!readOnly && isTiempoVencido(row)) {
     Swal.fire({
       icon: 'warning',
       title: 'Periodo de Captura Inhabilitado',
@@ -297,7 +310,7 @@ const openCaptura = (row, readOnly = false) => {
         <div class="text-left text-sm text-slate-700 dark:text-slate-200 space-y-2">
           <p>Esta acción educativa corresponde a un periodo pasado cerrado (<strong>${String(row.fecha_programada || '').split('T')[0]}</strong>).</p>
           <div class="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-300">
-            <strong>Aviso de Calendario:</strong> Solo está permitida la captura del mes vigente. Para registrar actividades de meses anteriores que hayan quedado pendientes, se requiere una <strong>habilitación de fechas</strong> concedida por las Oficinas Centrales.
+            <strong>Aviso de Calendario:</strong> Solo está permitida la captura o edición del mes vigente. Para modificar actividades de meses anteriores se requiere una <strong>habilitación de fechas</strong> concedida por las Oficinas Centrales.
           </div>
           <p class="text-xs text-slate-500">¿Deseas enviar una solicitud para abrir este periodo?</p>
         </div>
@@ -315,6 +328,7 @@ const openCaptura = (row, readOnly = false) => {
   }
   activeRow.value = row
   capturaReadOnly.value = readOnly
+  capturaMatrixReadOnly.value = matrixReadOnly
   capturaModalOpen.value = true
 }
 
@@ -479,6 +493,9 @@ onMounted(() => {
       toast.success(`Acción educativa finalizada exitosamente.`)
       loadAcciones()
     })
+    socket.on('accion:actualizada', () => {
+      loadAcciones()
+    })
     socket.on('accion:reprogramada', () => {
       loadAcciones()
     })
@@ -504,6 +521,7 @@ onUnmounted(() => {
     socket.off('accion:creada')
     socket.off('accion:capturada')
     socket.off('accion:finalizada')
+    socket.off('accion:actualizada')
     socket.off('accion:reprogramada')
     socket.off('accion:cancelada')
     socket.off('encuesta:registrada')
@@ -1022,8 +1040,8 @@ watch(page, () => {
               </div>
 
               <!-- CASO 2: MES PASADO CERRADO -> Para TODOS los roles (Distrito, Admin, Superadmin) -->
-              <!-- Solo el botón de Solicitar apertura (Distrito) o Recordatorio (Admin / Superadmin) habilitado -->
-              <div v-else-if="isRowMesCerrado(row)" class="flex items-center justify-center">
+              <!-- Distrito: Solicitar apertura | Admin/Superadmin: Ver modal (solo lectura) y Recordatorio -->
+              <div v-else-if="isRowMesCerrado(row)" class="flex items-center justify-center gap-1.5 flex-wrap">
                 <AppButton
                   v-if="isDistrital"
                   variant="secondary"
@@ -1036,21 +1054,31 @@ watch(page, () => {
                   Solicitar apertura
                 </AppButton>
 
-                <AppButton
-                  v-else
-                  variant="secondary"
-                  size="sm"
-                  class="bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/70 dark:border-amber-600/80 font-semibold shadow-sm"
-                  title="Mes cerrado. Enviar recordatorio al distrito para regularizar la actividad"
-                  @click="enviarRecordatorioCaptura(row)"
-                >
-                  <template #icon><BellRing class="w-4 h-4 text-amber-600 dark:text-amber-400" /></template>
-                  Recordatorio
-                </AppButton>
+                <template v-else>
+                  <AppButton
+                    variant="secondary"
+                    size="sm"
+                    title="Ver modal de captura (Solo Lectura)"
+                    @click="openCaptura(row, true, true)"
+                  >
+                    <template #icon><Eye class="w-4 h-4 text-purple-700" /></template>
+                    Ver Detalle
+                  </AppButton>
+                  <AppButton
+                    variant="secondary"
+                    size="sm"
+                    class="bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/70 dark:border-amber-600/80 font-semibold shadow-sm"
+                    title="Mes cerrado. Enviar recordatorio al distrito para regularizar la actividad"
+                    @click="enviarRecordatorioCaptura(row)"
+                  >
+                    <template #icon><BellRing class="w-4 h-4 text-amber-600 dark:text-amber-400" /></template>
+                    Recordatorio
+                  </AppButton>
+                </template>
               </div>
 
               <!-- CASO 3: VISTA EXCLUSIVA PARA ADMINISTRADOR (Mes vigente / con excepción) -->
-              <div v-else-if="isAdmin" class="flex items-center justify-center gap-2">
+              <div v-else-if="isAdmin" class="flex items-center justify-center gap-2 flex-wrap">
                 <!-- Encuesta: solo para estados 2 y 3 SI tiene folio institucional -->
                 <AppButton
                   v-if="(Number(row.id_estado) === 2 || Number(row.id_estado) === 3) && hasFolio(row)"
@@ -1064,13 +1092,13 @@ watch(page, () => {
                   Encuesta
                 </AppButton>
 
-                <!-- Ver Detalle: solo para estados 2 y 3 (capturada y finalizada) -->
+                <!-- Ver Detalle: disponible para estados 1 (Sin Capturar), 2 (Capturada) y 3 (Finalizada) en modo solo lectura -->
                 <AppButton
-                  v-if="Number(row.id_estado) === 2 || Number(row.id_estado) === 3"
+                  v-if="Number(row.id_estado) === 1 || Number(row.id_estado) === 2 || Number(row.id_estado) === 3"
                   variant="secondary"
                   size="sm"
-                  title="Ver expediente y evidencias adjuntas (Solo Lectura)"
-                  @click="openCaptura(row, true)"
+                  title="Ver modal de captura y evidencias (Solo Lectura)"
+                  @click="openCaptura(row, true, true)"
                 >
                   <template #icon><Eye class="w-4 h-4 text-purple-700" /></template>
                   Ver Detalle
@@ -1177,16 +1205,57 @@ watch(page, () => {
                     Encuesta
                   </AppButton>
 
+                  <!-- Mes vigente: editable al 100% (fecha, modalidad, horas, matriz y 3 archivos) -->
                   <AppButton
-                    variant="secondary"
+                    v-if="!isRowPastMonth(row)"
+                    variant="primary"
                     size="sm"
-                    class="text-slate-700 hover:bg-slate-100"
-                    title="Expediente finalizado. Ver información en modo solo lectura"
-                    @click="openCaptura(row, true)"
+                    class="bg-[#6B2D8B] hover:bg-[#582472] text-white"
+                    title="Editar información, matriz y archivos de esta acción finalizada"
+                    @click="openCaptura(row, false, false)"
                   >
-                    <template #icon><Eye class="w-4 h-4 text-emerald-600" /></template>
-                    Ver Expediente
+                    <template #icon><Pencil class="w-3.5 h-3.5" /></template>
+                    Editar
                   </AppButton>
+
+                  <!-- Mes pasado habilitado por excepción: editable SOLO modalidad, fecha, horas y 3 archivos (sin matriz) -->
+                  <AppButton
+                    v-else-if="!isTiempoVencido(row)"
+                    variant="primary"
+                    size="sm"
+                    class="bg-amber-600 hover:bg-amber-700 text-white"
+                    title="Mes pasado habilitado: actualizar modalidad, fecha, horarios y archivos (matriz bloqueada)"
+                    @click="openCaptura(row, false, true)"
+                  >
+                    <template #icon><Pencil class="w-3.5 h-3.5" /></template>
+                    Actualizar
+                  </AppButton>
+
+                  <!-- Mes pasado cerrado sin excepción: solo consulta + solicitar apertura para distritos -->
+                  <template v-else>
+                    <AppButton
+                      variant="secondary"
+                      size="sm"
+                      class="text-slate-700 hover:bg-slate-100"
+                      title="Mes cerrado. Ver información en modo solo lectura"
+                      @click="openCaptura(row, true, true)"
+                    >
+                      <template #icon><Eye class="w-4 h-4 text-emerald-600" /></template>
+                      Ver Expediente
+                    </AppButton>
+
+                    <AppButton
+                      v-if="isDistrital"
+                      variant="secondary"
+                      size="sm"
+                      class="bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/70 dark:border-amber-600/80 font-semibold"
+                      title="Solicitar apertura al Administrador para actualizar datos y archivos de este mes cerrado"
+                      @click="openLiberacion(row)"
+                    >
+                      <template #icon><Send class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /></template>
+                      Solicitar apertura
+                    </AppButton>
+                  </template>
                 </template>
               </div>
             </td>
@@ -1220,6 +1289,7 @@ watch(page, () => {
       :open="capturaModalOpen"
       :actividad="activeRow"
       :is-read-only="capturaReadOnly"
+      :matrix-read-only="capturaMatrixReadOnly"
       @close="capturaModalOpen = false"
       @saved="() => { capturaModalOpen = false; loadAcciones(); }"
     />
